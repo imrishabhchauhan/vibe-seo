@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 (2026-12-24)
+
+- Addresses for twenty years, and what thousands of pages from data need: a sitemap for each kind of page, closed pages without own data, hubs that link to each page.
+
 ## 1.1.1 (2026-12-24)
 
 - Names all four sister skills, says what each of them decides, and in which order they work on one job. Asked to check everything, it starts each one that fits and gives one list.
