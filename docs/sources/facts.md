@@ -122,25 +122,20 @@ A line without a row is advice, not a fact.
 | ai-search | Google Search ignores llms.txt | official | https://developers.google.com/search/docs/fundamentals/ai-optimization-guide |
 | ai-search | 97% of llms.txt files got no request in May 2026 (137,210 domains, Ahrefs, a tool seller) | study | https://ahrefs.com/blog/llmstxt-study/ |
 | ai-search | The known "40% more visibility" is from a test system (GEO paper) | study | https://arxiv.org/abs/2311.09735 |
-| ai-search | A review of 45 studies: effects are shown for pages already retrieved; no method has a proven lasting effect on being found | study | https://arxiv.org/abs/2607.14035 |
-| ai-search | Google counts manipulation of AI answers as spam | official | https://developers.google.com/search/docs/essentials/spam-policies |
+| ai-answers | Google counts manipulation of AI answers as spam | official | https://developers.google.com/search/docs/essentials/spam-policies |
 | ai-search | Microsoft treats "Summarize with AI" links that write into an assistant's memory as an attack (31 companies found) | official | https://www.microsoft.com/en-us/security/blog/2026/02/10/ai-recommendation-poisoning/ |
 | ai-search | Bing: from 1 February 2027 `ai-grounding:disallow` and `ai-training:disallow`, as meta tag or X-Robots-Tag. noarchive and nocache end on 1 March 2027, and for the whole site as soon as one new preference is found. The temporary grounding choice in Bing Webmaster Tools is only for sites that used them on 15 December 2026 and ends at the next reading or on 30 September 2027 | official | https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/ |
-| ai-search | AI answers change from run to run (2,961 runs, SparkToro) | study | https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/ |
+| ai-answers | AI answers change from run to run (2,961 runs, SparkToro) | study | https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/ |
 | ai-search | Many requests that name themselves AI bots could not be verified (104 domains) | study | https://mishamanko.com/research/ai-fetchers-do-not-run-javascript |
-| ai-search | Mentions of a brand on other sites and on YouTube go together with AI mentions (75,000 brands, Ahrefs; a connection, not a cause) | study | https://ahrefs.com/blog/ai-brand-visibility-correlations/ |
-| ai-search | Pages cited by AI assistants are 25.7% fresher (17 million citations, Ahrefs) | study | https://ahrefs.com/blog/how-to-rank-on-chatgpt/ |
-| ai-search | Microsoft says its Web IQ service powers Copilot and ChatGPT | official | https://learn.microsoft.com/en-us/web-iq/overview |
-| ai-search | WebMCP is a draft of a community group, not a standard | official | https://webmachinelearning.github.io/webmcp/ |
-| ai-search | Search Console has a generative AI report with impressions and clicks; it lists no single queries | official | https://support.google.com/webmasters/answer/16984139 |
-| ai-search | Insights shows AI query groups and impression share | official | https://developers.google.com/search/blog/2026/12/search-generative-ai-insights |
-| ai-search | GA4 channel "AI Assistant" holds ChatGPT, Gemini, Copilot and others; AI Overviews and AI Mode count as Organic Search | official | https://support.google.com/analytics/answer/9756891 |
-| ai-search | Bing Webmaster Tools "AI Performance" shows citations and sample queries, no clicks (February 2026) | press | https://searchengineland.com/bing-webmaster-tools-ai-performance-report-468751 |
-| ai-search | 60 to 100 runs of one question are needed for a stable share of mentions | study | https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/ |
+| ai-answers | Search Console has a generative AI report with impressions and clicks; it lists no single queries | official | https://support.google.com/webmasters/answer/16984139 |
+| ai-answers | Insights shows AI query groups and impression share: answers with a link to the property out of all, in five bands, above 100 impressions, rolled out step by step; reports also for YouTube, Instagram, TikTok and X | official | https://developers.google.com/search/blog/2026/12/search-generative-ai-insights |
+| metrics | GA4 channel "AI Assistant" holds ChatGPT, Gemini, Copilot and others; AI Overviews and AI Mode count as Organic Search | official | https://support.google.com/analytics/answer/9756891 |
+| ai-answers | Bing Webmaster Tools "AI Performance" shows citations and sample queries, no clicks (February 2026) | press | https://searchengineland.com/bing-webmaster-tools-ai-performance-report-468751 |
+| metrics | Bing's citations cover Copilot, AI summaries in Bing and selected partners; "average cited pages" is the average number of unique pages a day | official | https://blogs.bing.com/webmaster/February-2026/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview |
 | local | Google names relevance, distance and popularity (prominence) for local results | official | https://support.google.com/business/answer/7091 |
 | local | A service area business hides its address; the area should be within about 2 hours of driving | official | https://support.google.com/business/answer/3038177 |
 | local | Postboxes and rented addresses without operation there are not accepted | official | https://support.google.com/business/answer/3038177 |
-| local | Single practitioners can have their own profile under conditions | official | https://support.google.com/business/answer/3038177 |
+| local | Practitioners: own profile when they face the public and can be reached there in the stated hours; the house has a separate one; only the practitioner's name; not one for each special field; alone under a brand one shared profile "brand: name" | official | https://support.google.com/business/answer/3038177 |
 | local | The name is the real name as on the sign; extra words can get the profile suspended | official | https://support.google.com/business/answer/3038177 |
 | local | No reward for a review, and no asking only happy customers | official | https://support.google.com/contributionpolicy/answer/7400114 |
 | local | No pressure to review on the premises, no wished content, no staff quotas, no asking to name staff | official | https://support.google.com/contributionpolicy/answer/7400114 |
@@ -168,17 +163,19 @@ A line without a row is advice, not a fact.
 | traffic | Wait at least a full week after a core update; a drop from 2 to 4 needs no action; deleting is a last resort; recovery can take months | official | https://developers.google.com/search/docs/ranking/core-updates |
 | traffic | Google takes feedback on a named core update (documented since November 2026) | official | https://developers.google.com/search/updates |
 | traffic | Manual actions show in Search Console and can get a review | official | https://support.google.com/webmasters/answer/9044175 |
-| traffic | Two separate lists cannot say which page showed for which query | test | `test/traffic-check.test.mjs` |
+| metrics | Two separate lists cannot say which page showed for which query | test | `test/traffic-check.test.mjs` |
 | traffic | The newest data can be preliminary and can change | official | https://support.google.com/webmasters/answer/7576553 |
 | traffic | API dates are in Pacific time | official | https://developers.google.com/webmaster-tools/v1/searchanalytics/query |
-| traffic | API: up to 25,000 rows per call | official | https://developers.google.com/webmaster-tools/v1/searchanalytics/query |
-| traffic | API: at most 50,000 rows per day and search type, sorted by clicks | official | https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data |
-| traffic | Search Console holds 16 months | official | https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops |
-| traffic | A daily bulk export to BigQuery can be set up | official | https://support.google.com/webmasters/answer/12918484 |
+| metrics | A key event counts each time ("once per event", recommended) or once in a session, and its mark never works backwards | official | https://support.google.com/analytics/answer/13366706, https://support.google.com/analytics/answer/13128484 |
+| metrics | `sessionKeyEventRate` is the share of sessions in which any key event was triggered | official | https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema |
+| metrics | API: up to 25,000 rows per call | official | https://developers.google.com/webmaster-tools/v1/searchanalytics/query |
+| metrics | API: at most 50,000 rows per day and search type, sorted by clicks | official | https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data |
+| metrics | Search Console holds 16 months | official | https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops |
+| metrics | A daily bulk export to BigQuery can be set up | official | https://support.google.com/webmasters/answer/12918484 |
 | traffic | An AI Overview cut organic outbound clicks by 39.8% (field experiment, 1,065 US users, 2026, not peer reviewed) | study | https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6513059 |
 | traffic | Desktop position 1 click rate moved from 45.6% (February) to 14.6% (May 2026) in one public table | study | https://www.advancedwebranking.com/seo/organic-ctr |
 | traffic | A split test needs about 1,000 organic visits a day on the tested part (SearchPilot rule of thumb) | study | https://www.searchpilot.com/resources/blog/before-you-begin-seo-testing |
-| traffic | Rare queries are left out of the table, not out of the total | official | https://developers.google.com/search/blog/2022/10/performance-data-deep-dive |
+| metrics | Rare queries are left out of the table, not out of the total | official | https://developers.google.com/search/blog/2022/10/performance-data-deep-dive |
 | moves | Use 301 or 308; do not send many old addresses to one unfitting page | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | A medium site takes a few weeks for most pages to move; larger sites longer | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Staff slides: a site move typically takes 1 to 3 months, slow cases 6 to 12 months or more | press | https://www.seroundtable.com/google-crawling-indexing-serving-data-42225.html |
@@ -186,6 +183,7 @@ A line without a row is advice, not a fact.
 | moves | Googlebot follows up to 10 redirects; keep chains short | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Keep redirects at least 1 year, better for good | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Change of Address: for domain or subdomain moves, for every old variant including www; not for http to https, www only, or a folder | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes ; https://support.google.com/webmasters/answer/9370220 |
+| moves | Ask the sites that link to you to write the new address, those with the most visits first | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Submit the new sitemap after the move (the old one shows the old addresses dropping) | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | `--redirects` finds lost addresses, moves to the start page, wrong targets and temporary redirects | test | `test/site-crawl.test.mjs` |
 | languages | .io, .ai, .co, .me, .tv and others count as neutral | official | https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites |
@@ -285,4 +283,89 @@ A line without a row is advice, not a fact.
 | languages | A canonical should name a page in the same language when hreflang is used, or the best substitute if there is none | official | https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls |
 | traffic | The API and the exports leave out days without data | official | https://developers.google.com/webmaster-tools/v1/searchanalytics/query |
 | traffic | The script finds a fall of 50% that is nine days old in 99% of series with 10% noise, and shows a false step in at most 1 of 400 series without a change | test | `test/traffic-check.test.mjs`, and a run with 400 random series for each noise level, 24 December 2026 |
-| traffic | Search Console: a Domain property holds all protocols and subdomains and is proven only by DNS; a URL prefix holds only addresses that begin with it; data begins a few days after the property was added | official | https://support.google.com/webmasters/answer/34592 , https://support.google.com/webmasters/answer/9008080 |
+| metrics | Search Console: a Domain property holds all protocols and subdomains and is proven only by DNS; a URL prefix holds only addresses that begin with it; data begins a few days after the property was added | official | https://support.google.com/webmasters/answer/34592 , https://support.google.com/webmasters/answer/9008080 |
+| metrics | Clicks, impressions and position: how they are counted. Places 2, 4 and 6 for one query count as 2 for the property; position only when seen; all links of one AI Overview have the position of the block | official | https://support.google.com/webmasters/answer/7042828 |
+| metrics | The chart and the tables of queries count by property, the table of pages counts by page | official | https://support.google.com/webmasters/answer/17011364 |
+| metrics | Hidden queries count in the totals and drop out as soon as a query filter is on; `~` and `-` become 0 in the file | official | https://support.google.com/webmasters/answer/17010575 |
+| metrics | Search Console has countries but no cities; the type "Web multimodal" (Lens, Circle to Search) has no queries | official | https://support.google.com/webmasters/answer/17011259 ; https://developers.google.com/search/blog/2026/09/web-multimodal-in-sc |
+| metrics | About half of all clicks have no query: 46.77% in April 2025 (887,534 properties, 22 billion clicks, Ahrefs, a tool seller) | study | https://ahrefs.com/blog/gsc-anonymized-queries/ |
+| metrics | The API returns rows sorted by clicks, 1,000 if nothing is said, at most 25,000; `startRow` reads the next ones; `scope: "generativeAi"` holds data from 18 May 2026 | official | https://developers.google.com/webmaster-tools/v1/searchanalytics/query |
+| metrics | A cut list flatters the click rate: 0.95% in the cut list, 0.09% in the full one (one real site with 550,000 impressions, December 2026) | test | Own reading of a real property, and `test/queries-check.test.mjs` |
+| metrics | The branded filter is made by AI, only for sites with enough volume; on 5 December 2026 the sorting changed | official | https://developers.google.com/search/blog/2025/11/search-console-branded-filter ; https://support.google.com/webmasters/answer/6211453 |
+| metrics | Addresses with `#` in the table of pages are jump links in the results (John Mueller of Google) | press | https://www.seroundtable.com/pounds-in-google-search-console-reports-37583.html |
+| metrics | BigQuery: mean position = `SUM(sum_position)/SUM(impressions) + 1` by address, `sum_top_position` by site | official | https://support.google.com/webmasters/answer/12917991 |
+| metrics | GA4: a session gets the last source that was not direct, up to 90 days back | official | https://support.google.com/analytics/answer/9191807 ; https://support.google.com/analytics/answer/10596866 |
+| metrics | GA4 channel rules use source, medium and campaign; what fits no rule is "Unassigned" | official | https://support.google.com/analytics/answer/9756891 |
+| metrics | The channel "AI Assistant" was added on 13 May 2026 | official | https://support.google.com/analytics/answer/9164320 |
+| metrics | A key event is any event that somebody marked | official | https://support.google.com/analytics/answer/13128484 |
+| metrics | The retention setting (2 or 14 months) does not touch the standard reports, only Explorations and funnels | official | https://support.google.com/analytics/answer/7667196 |
+| metrics | Google names causes for the gap between clicks and sessions and gives no normal size | official | https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console |
+| metrics | Bing Webmaster Tools shows 24 months | press | https://ppc.land/microsoft-expands-bing-webmaster-tools-data-capabilities-to-24-months/ |
+| metrics | The rule for small numbers, the parts brand, other and unknown, and the range for a better place | test | `test/queries-check.test.mjs` |
+| metrics | Faults in GA4 set-up: steps marked as results, links without a usable medium, several host names | test | `test/analytics-check.test.mjs` |
+| ai-answers | AI Overviews and AI Mode use the normal index and ranking and run related searches; Business Profile and Merchant Center are named for local and shop questions | official | https://developers.google.com/search/docs/fundamentals/ai-optimization-guide |
+| ai-answers | ChatGPT search uses partners and the place of the user | official | https://help.openai.com/en/articles/9237897 |
+| ai-answers | ChatGPT Business Hub: shops, offices and online businesses can claim a profile | official | https://help.openai.com/en/articles/20001635 |
+| ai-answers | ChatGPT reads a product feed | official | https://developers.openai.com/commerce/specs/file-upload/products |
+| ai-answers | Claude uses search partners besides its own bots, and names `noindex` as the way to keep content out | official | https://support.claude.com/en/articles/7996906 |
+| ai-answers | In a replay of commercial questions through the API, 97% of the pages that ChatGPT fetched were not in Google's first 50, 99% not in Bing's first 30, 51% came from sites that Google ranks (paper with 158,099 answers in all, authors run a monitoring platform). FAQ boxes, summaries and schema had no effect inside one site; title and paragraph that fit the question did | study | https://arxiv.org/abs/2610.15033 |
+| ai-answers | Schema did not bring more citations (1,885 pages, about 4,000 for comparison, Ahrefs, a tool seller) | study | https://ahrefs.com/blog/schema-ai-citations/ |
+| ai-answers | In a laboratory the place in the list, the fit, a price in the text and a recent date helped (252,000 trials, 6 models) | study | https://arxiv.org/abs/2605.25517 |
+| ai-answers | The first name of a list changes in about a third of the repeats (60,000 answers) | study | https://arxiv.org/abs/2611.30819 |
+| ai-answers | 93 answers before and after are needed to prove 30% against 50%; 3 of 10 to 5 of 10 is chance | test | `test/answers-check.test.mjs`, and the usual formula for two shares (5% error, 80% power) |
+| ai-answers | Google and the API of OpenAI together found about a quarter of the addresses that ChatGPT cited to its users | study | https://arxiv.org/abs/2610.15382 |
+| ai-answers | The place that is declared changes the sources (31,200 answers) | study | https://arxiv.org/abs/2610.24081 |
+| ai-answers | News questions in Hindi were answered worst, often from English sources (six chatbots, 2,100 questions) | study | https://arxiv.org/abs/2605.22785 |
+| ai-answers | Reddit fell from about 20% of ChatGPT's answers to 3% in August 2026 (Writesonic, a tool seller) | study | https://writesonic.com/blog/ai-citation-sources-shifted |
+| ai-answers | Inauthentic mentions are not as helpful as they seem; llms.txt is ignored | official | https://developers.google.com/search/docs/fundamentals/ai-optimization-guide |
+| ai-answers | Own list with yourself on place 1: from about 4% to 7% recommended, 63.9% of the answers did not adopt the order (Scrunch, a tool seller) | study | https://scrunch.com/blog/what-happens-when-you-crown-yourself-number-1-listicles-impact-on-ai-answers |
+| ai-answers | After a recommendation by an assistant, searches for the name rose by 4.3 points (click panel, no experiment) | study | https://arxiv.org/abs/2606.10907 |
+| ai-answers | Merchant Center shows the share in AI answers in Australia, Canada, India, New Zealand and the USA | official | https://blog.google/products-and-platforms/products/shopping/google-shopping-updates-holiday-shopping/ |
+| ai-answers | "Favorites" took the place of "Preferred Sources"; only domains and subdomains | official | https://developers.google.com/search/docs/appearance/preferred-sources |
+| ai-answers | Perplexity: the flag below an answer reports a mistake | official | https://www.perplexity.ai/help-center/en/articles/10354902-how-can-i-report-incorrect-or-inaccurate-answers |
+| ai-answers | ChatGPT's browser signs its visits and firewalls can verify that; it pays in the normal checkout of the shop | official | https://developers.openai.com/commerce/agent-access ; https://developers.openai.com/commerce/guides/accept-payments |
+| ai-answers | The script gives the true range of a share and compares by question | test | `test/answers-check.test.mjs` |
+| places | India, doctors: guidelines of 6 October 2026 on soliciting, superlatives, praise by patients, fees for leads, steered reviews and rankings; talks, leaflets and plain facts are allowed (points 8.1 to 8.3) | official | National Medical Commission: https://www.nmc.org.in |
+| places | India, lawyers: rule 36 forbids advertising; the Madras High Court ordered on 3 July 2024 (W.P. 31281/2019) that such entries on Justdial, Sulekha and Quikr are taken down | official | https://livelaw.in/pdf_upload/press-release-dated-08072024-548486.pdf |
+| places | India, chartered accountants: a new code from 1 April 2026 | official | https://www.icai.org/post/prc-icai-press-release-12-12-2025 |
+| places | G2 bought Capterra, Software Advice and GetApp in 2026; one set of rules; paid thanks are marked | official | https://company.g2.com/news/g2-acquires-capterra-software-advice-getapp ; https://legal.g2.com/community-guidelines |
+| places | Yelp forbids asking for reviews | official | https://www.yelp-support.com/article/Don-t-Ask-for-Reviews |
+| places | Kind of link in public entries on 24 December 2026: `nofollow` on GitHub, PyPI, Hugging Face, Wikipedia, WordPress.org, SaaSHub; plain on Docker Hub and dev.to profiles; none on two IndiaMART profiles; `ugc` on Product Hunt (archive copy of 21 December) | test | One public page each, read with a script. One page is one sample |
+| places | Google News takes sites without a form | official | https://support.google.com/news/publisher-center/answer/9607025 |
+| places | Free listings in Merchant Center | official | https://support.google.com/merchants/answer/9199328 |
+| places | Free booking links for hotels | official | https://support.google.com/hotelprices/answer/10472393 |
+| places | Show HN is for things that people can try | official | https://news.ycombinator.com/showhn.html |
+| places | Wikipedia needs independent, thorough coverage; editing about yourself is strongly discouraged; paid editing must be disclosed | official | https://en.wikipedia.org/wiki/Wikipedia:Notability_(organizations_and_companies) ; https://en.wikipedia.org/wiki/Wikipedia:Conflict_of_interest |
+| places | Low-quality directory and bookmark links, and footer links across many sites, are link spam | official | https://developers.google.com/search/docs/essentials/spam-policies |
+| places | The list "Links" in Search Console is a sample | official | https://support.google.com/webmasters/answer/9049606 |
+| places | Moz: 10 free questions a month | official | https://moz.com/link-explorer |
+| places | India AICTE internship portal | official | https://internship.aicte-india.org/ |
+| offline | Local help of Google names links and reviews for prominence, and no longer the offline world (the old sentence stood there on 3 June 2025, web.archive.org) | official | https://support.google.com/business/answer/7091 |
+| offline | TV and searches for the name: 0.17 (US financial brands) and 0.09 (US pickup brands), so 10% more TV brings about 1 to 2% more | study | https://doi.org/10.1287/mnsc.2013.1741 ; https://doi.org/10.1177/0022242919847192 |
+| offline | GA4: medium `banner` is Display, `mobile` or an end in `push` is Mobile Push, campaign names with `shop` can be Organic Shopping, `qr`, `print` and `flyer` fit no rule | official | https://support.google.com/analytics/answer/9756891 |
+| offline | goo.gl: links without use were switched off after 25 August 2025 | official | https://blog.google/innovation-and-ai/technology/developers-tools/googl-link-shortening-update/ |
+| offline | 301 is permanent, 302 temporary | official | https://developers.google.com/search/docs/crawling-indexing/301-redirects |
+| offline | Reviews: no reward, no pressure on the premises; Google offers a link and a QR code | official | https://support.google.com/contributionpolicy/answer/7400114 ; https://support.google.com/business/answer/16816815 |
+| offline | India: links in SMS must be whitelisted since 1 October 2024 | official | https://www.trai.gov.in/sites/default/files/2024-10/PR_No.67of2024.pdf |
+| offline | Profile name: one script also when the sign has two, no slogan; one main number, up to two more | official | https://support.google.com/business/answer/3038177 ; https://support.google.com/business/answer/16750496 |
+| offline | Google Trends shows 0 for rare terms and goes down to cities | official | https://support.google.com/trends/answer/4365533 |
+| offline | QR code: a border of 4 squares on all sides; at level M version 3 (29 x 29) holds 42 characters | official | https://www.qrcode.com/en/howto/code.html ; https://www.qrcode.com/en/about/version.html |
+| offline | The checks of a printed address: kind of redirect, marks that get lost, length, channel in GA4 | test | `test/link-check.test.mjs` |
+| links | Automated queries to Google are against its rules | official | https://developers.google.com/search/docs/essentials/spam-policies |
+| links | UK: sole traders and some partnerships count as individuals for marketing mails | official | https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/business-to-business-marketing/ |
+| links | USA: CAN-SPAM has no exception for mails between firms; true sender and subject, postal address, a way out that works within 10 working days | official | https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business |
+| links | EU: consent before mails to natural persons; for legal persons each country decides | official | https://eur-lex.europa.eu/eli/dir/2002/58/2009-12-19/eng |
+| links | HARO, Source of Sources and SourceBottle are free; Qwoted and Featured have a small free plan | official | https://www.helpareporter.com ; https://sourceofsources.com ; https://www.sourcebottle.com ; https://www.qwoted.com ; https://featured.com |
+| links | Hacker News: no texts written by AI | official | https://news.ycombinator.com/newsguidelines.html |
+| links | Stack Overflow: say that you belong to the product | official | https://stackoverflow.com/help/promotion |
+| links | The script finds dead pages, lost links, `rel`, noindex and bad neighbors | test | `test/link-check.test.mjs` |
+| ai-search | Search partners of Claude can bring a page that its bots may not read; `noindex` is the way that Anthropic names | official | https://support.claude.com/en/articles/7996906 |
+| ai-search | Googlebot has names under googlebot.com; googleusercontent.com also belongs to every rented machine of Google Cloud | official, test | https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests, `test/log-check.test.mjs` |
+| ai-search | The script tells real bots from false ones by the published addresses and by the name of the host in both directions | test | `test/log-check.test.mjs` |
+| metrics | GA4: marks on links inside the site do not change the source of the session, only the credit for events | official | https://support.google.com/analytics/answer/11242841 |
+| metrics | GA4: an active data filter drops data for good; a filter can run as a test | official | https://support.google.com/analytics/answer/10104470 |
+| links | A new disavow file replaces the old one | official | https://support.google.com/webmasters/answer/2648487 |
+| places | India, real estate: adverts of a promoter name the registration number and the address of the authority (RERA, section 11(2)) | official | https://www.indiacode.nic.in/bitstream/123456789/2158/1/A2016-16.pdf |
+| places | Google profile: no single houses for sale or rent, the office of the agency can have one | official | https://support.google.com/business/answer/13763036 |
+| places | Event markup needs an address of its own for each event | official | https://developers.google.com/search/docs/appearance/structured-data/event |
+| offline | 301 may be kept by the browser | official | https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.2 |
