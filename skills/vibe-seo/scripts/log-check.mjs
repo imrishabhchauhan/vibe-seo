@@ -66,6 +66,8 @@ const FIELDS = {
   time: /^(edge_?start_?timestamp|date|time(stamp|_local|_iso8601)?|@timestamp|datetime|ts)$/i,
   referrer: /^(client_?request_?refer(r)?er|cs\(referer\)|(http_)?refer(r)?er|proxy\.referer|request\.headers\.refer(r)?er(\.0)?)$/i,
 };
+/** With everything after the question mark. */
+const WHOLE = /^(client_?request_?uri|request_?uri|request\.uri)$/i;
 /** The visitor as the CDN saw it, and the neighbor of the server: the visitor, or the CDN itself. */
 const CLIENT = /^(client_?ip|c-ip|proxy\.client_?ip|request\.client_ip)$/i;
 const NEIGHBOR = /^(remote_?(addr|ip|host)|ip|request\.remote_ip)$/i;
@@ -83,9 +85,10 @@ const isOpen = (ip) => net.isIP(ip) > 0 && !isPrivate(ip);
 function addressOf(pairs) {
   const value = (re) => String(pairs.find(([k, v]) => re.test(k) && v)?.[1] ?? '');
   const [client, neighbor, named] = [CLIENT, NEIGHBOR, NAMED].map((re) => cleanIp(value(re)));
-  if (isOpen(client)) return { ip: client };
   const [last, earlier] = value(FORWARDED).split(',').map(cleanIp).filter(isOpen).reverse();
   const told = isOpen(named) ? named : last;
+  // Without trusted proxies Caddy writes its neighbor into client_ip too.
+  if (isOpen(client) && client !== neighbor) return { ip: client };
   if (isOpen(neighbor)) return { ip: neighbor, told: told === neighbor ? undefined : told };
   return told
     ? { ip: told, told: isOpen(named) ? undefined : earlier, forwarded: true }
@@ -111,10 +114,11 @@ export function readLine(line, head) {
   const named = (pairs) => {
     const of = (name) => String(pairs.find(([k, v]) => FIELDS[name].test(k) && v !== null && v !== '-')?.[1] ?? '');
     [time, path, status, referrer, agent] = ['time', 'path', 'status', 'referrer', 'agent'].map(of);
-    path ||= /^[A-Z]+ (\S+)/.exec(of('request'))?.[1];
+    // The address as it was asked for. "args" can hold what the server itself put behind it (try_files ... /index.php?q=$uri).
+    const whole = pairs.find(([k, v]) => WHOLE.test(k) && v)?.[1] ?? /^[A-Z]+ (\S+)/.exec(of('request'))?.[1];
     // Some logs hold the path twice, once without what stands after the question mark.
-    path = String(pairs.find(([k, v]) => FIELDS.path.test(k) && String(v).includes('?'))?.[1] ?? path ?? '');
-    if (path && of('query') && !path.includes('?')) path += `?${of('query')}`;
+    path = String(whole ?? pairs.find(([k, v]) => FIELDS.path.test(k) && String(v).includes('?'))?.[1] ?? path ?? '');
+    if (path && !whole && of('query') && !path.includes('?')) path += `?${of('query')}`;
     ({ ip, forwarded, told } = addressOf(pairs));
   };
   if (line.startsWith('{')) {
@@ -125,7 +129,9 @@ export function readLine(line, head) {
     }
   } else if (head) named(line.split('\t').map((value, i) => [head[i] ?? '', value]));
   else {
-    const m = COMBINED.exec(line);
+    // Apache can begin the line with X-Forwarded-For, a list with commas.
+    const list = /^[^\s,]+(?:, ?[^\s,]+)+(?= )/.exec(line)?.[0];
+    const m = COMBINED.exec(list ? `-${line.slice(list.length)}` : line);
     const b = m ? null : BALANCER.exec(line);
     if (m) {
       let second;
@@ -136,7 +142,7 @@ export function readLine(line, head) {
       const last = /^ "([^"]*)"/.exec(line.slice(m[0].length))?.[1];
       ({ ip, forwarded, told } = addressOf([
         ['remote_addr', ip],
-        ['x-forwarded-for', last],
+        ['x-forwarded-for', list ?? last],
       ]));
     } else if (b) [, time, ip, status, path, agent] = b;
     else return null;

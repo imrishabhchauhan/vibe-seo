@@ -487,7 +487,22 @@ test('a site that moves to another name of its domain, and one for phones: no fa
     list,
   );
   assert.equal(moved.rule('days with clicks and no visit'), undefined);
-  assert.equal(moved.rule('visits for each click stay the same').state, 'pass');
+  assert.equal(moved.rule('visits for each click over time').state, 'open', 'without the pages nobody can tell');
+  const names = ['www', 'shop'].map((x) => ({ page: `https://${x}.example.com/`, clicks: 3000, impressions: 90_000, position: 5 }));
+  const told = await check(
+    [
+      [
+        ...on(
+          'www.example.com',
+          daily(30, () => 90),
+        ),
+        ...on('shop.example.com', daily(60, () => 92).slice(30)),
+      ],
+    ],
+    list,
+    names,
+  );
+  assert.equal(told.rule('visits for each click stay the same').state, 'pass');
   const phones = on(
     'm.example.com',
     daily(60, (i) => (i < 30 ? 40 : 70)),
@@ -546,4 +561,62 @@ test('a cut report with a line of totals, and key events with a fraction', () =>
   assert.equal(keys('12.125'), 12.125);
   const lone = readAnalytics('Landing page,Sessions,Key events\n/a,1000,12.125\n');
   assert.match(lone.notes[0], /"12\.125" can be a fraction or thousands/);
+});
+
+// ---------- what a third review found ----------
+
+test('a tag that dies on www is found, however many visits another name of the domain has', async () => {
+  const on = (hostName, rows) => rows.map((x) => ({ ...x, hostName }));
+  const list = clicks(60, () => 100);
+  const page = (host) => ({ page: `https://${host}/`, clicks: 3000, impressions: 90_000, position: 5 });
+  const report = [
+    ...on(
+      'www.example.com',
+      daily(40, () => 95),
+    ),
+    ...on(
+      'blog.example.com',
+      daily(60, () => 400),
+    ),
+  ];
+  const known = await check([report], list, [page('www.example.com')]);
+  assert.equal(known.rule('days with clicks and no visit').state, 'look');
+  assert.equal(known.rule('visits for each click stay the same'), undefined);
+  const unknown = await check([report], list);
+  assert.equal(unknown.rule('visits for each click over time').state, 'open');
+  assert.equal(unknown.rule('visits for each click stay the same'), undefined);
+});
+test('two periods with a column of money are not added up', async () => {
+  const report = (n) =>
+    `Landing page,Sessions,Campaign cost\n${Array.from({ length: 30 }, (_, i) => `/p${i},${n + i},₹${200 + n + i}`).join('\n')}\n`;
+  assert.match((await check([report(100), report(200)])).stderr, /two periods\?/);
+  const names = (kind, n) => `Landing page,Sessions,Kind\n${Array.from({ length: 30 }, (_, i) => `/p${i},${n + i},${kind}`).join('\n')}\n`;
+  const parts = await check([names('new', 200), names('old', 100)]);
+  assert.match(parts.rule('the report').what, /differ only in "Kind"/);
+});
+test('hours and ids are written as numbers and still part the rows', () => {
+  const api = (name) =>
+    JSON.stringify({
+      dimensionHeaders: [{ name: 'date' }, { name }],
+      metricHeaders: [{ name: 'sessions' }],
+      rows: Array.from({ length: 24 }, (_, i) => ({
+        dimensionValues: [{ value: '20261201' }, { value: String(i) }],
+        metricValues: [{ value: '5' }],
+      })),
+      rowCount: 48,
+    });
+  for (const name of ['hour', 'sessionCampaignId', 'customEvent:step']) {
+    const x = readAnalytics(api(name));
+    assert.deepEqual([x.rows.length, x.rows[0].sessions, x.parts.length], [1, 120, 24], name);
+  }
+  const connector = JSON.stringify({ rows: [1, 2, 3].map((hour) => ({ date: '20261201', hour, sessions: 5 })) });
+  assert.equal(readAnalytics(connector).parts.length, 3);
+});
+test('two periods, each with its own line of totals: the current one, without its totals', () => {
+  const csv = (a, b) => `Landing page,Date range,Sessions\n,${a},300\n/a,${a},200\n/b,${a},100\n,${b},150\n/a,${b},90\n/b,${b},60\n`;
+  const sums = (text) => readAnalytics(text).rows.map((x) => x.sessions);
+  assert.deepEqual(sums(csv('Current', 'Previous')), [200, 100]);
+  assert.deepEqual(sums(csv('Previous', 'Current')), [90, 60]);
+  assert.deepEqual(sums(csv('2026-11-01 - 2026-11-30', '2026-12-01 - 2026-12-20')), [90, 60]);
+  assert.deepEqual(sums(csv('"Nov 1 - Nov 30, 2026"', '"Dec 1 - Dec 20, 2026"')), [90, 60]);
 });

@@ -463,15 +463,34 @@ function joinPages(file, search, host, r, facts) {
     );
 }
 
-/** A property of Search Console can hold one host name or a whole domain, and its list by date does not say which. So an alarm needs both. */
-function joinDays(file, search, searchHost, r) {
-  const [one, all] = [false, true].map((wide) => {
+/** A property of Search Console can hold one host name or a whole domain. Its list by date does not say which, its list by page does. */
+function joinDays(file, search, searchHost, listed, r) {
+  const { rows } = fromGoogle(file);
+  const judge = (host, wide) => {
     const own = report();
-    daysTogether(file, search, ofOneSite(file, fromGoogle(file).rows, searchHost, wide), own);
+    daysTogether(file, search, ofOneSite(file, rows, host, wide), own);
     return own.items;
-  });
-  const alarms = (items) => items.filter((x) => x.state === 'look');
-  r.items.push(...(alarms(all).length < alarms(one).length ? all : one));
+  };
+  if (listed.size) return r.items.push(...judge(searchHost, listed.size > 1));
+  const names = file.has.includes('hostName')
+    ? byMost(
+        groupBy(rows, (x) => bare(x.hostName)),
+        'sessions',
+      )
+    : [];
+  const ofSite = names.filter((x) => siteOf(x.name) === siteOf(names[0].name));
+  const large = ofSite.filter((x) => x.sessions >= 0.05 * total(ofSite, 'sessions')).slice(0, 5);
+  const told = (items) => items.map((x) => (x.state === 'look' ? x.rule : 'nothing to see')).join(', ');
+  const results = [
+    ...large.map((x) => [`${x.name} alone`, judge(x.name, false)]),
+    ['all names of the domain', judge(large[0]?.name, true)],
+  ];
+  if (new Set(results.map(([, items]) => told(items))).size === 1) return r.items.push(...results[0][1]);
+  r.open(
+    'visits for each click over time',
+    'the list by date does not say which host names it holds, and they give different results. Add the list by page with --search',
+    results.map(([name, items]) => `${name}: ${told(items)}`),
+  );
 }
 
 function daysTogether(file, search, { rows, on }, r) {
@@ -534,7 +553,7 @@ export function readReports(files, search = []) {
   const r = report();
   const facts = {};
   for (const f of files) {
-    for (const note of f.notes) r.look('the report', note);
+    for (const note of [...f.notes, f.doubt].filter(Boolean)) r.look('the report', note);
     if (f.cut)
       r.look(
         f.cut === 'perhaps' ? 'the report may be cut' : 'the report is cut',
@@ -572,7 +591,8 @@ export function readReports(files, search = []) {
     if (pages && byPage) joinPages(byPage, pages, searchHost, r, facts);
     const dated = search.find((f) => f.has.includes('date'));
     const byDay = best('sessions', 'date', 'source', 'medium') ?? best('sessions', 'date', 'channel') ?? day;
-    if (dated && byDay) joinDays(byDay, dated, searchHost, r);
+    const listed = new Set((pages?.rows ?? []).map((x) => pageKey(x.page).host));
+    if (dated && byDay) joinDays(byDay, dated, searchHost, listed, r);
   } else r.open('against Search Console', 'give its list by page or by date with --search');
   return { facts, findings: r.items };
 }

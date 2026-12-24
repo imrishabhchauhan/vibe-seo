@@ -23,12 +23,13 @@ import {
   webUrl,
   wholeNumber,
 } from './lib.mjs';
-import { csv, groupBy, MEDIUM, nameTest, num, siteOf } from './lib-tables.mjs';
+import { csv, groupBy, MEDIUM, namesOf, nameTest, num, siteOf } from './lib-tables.mjs';
 
 const USAGE = `Usage: node link-check.mjs <list> --to <your domain> [--name "Your Name"] [options]
        node link-check.mjs --print <address> [--print <address>] [--own <your domain>]
   <list>      text or CSV with the addresses of pages: an export of links, a list of partners, an offer of an agency
   --to        your domain. Are the links there, of which kind, and do they end on a page that works?
+              After a move take both, the new one first: "new.com, old.com"
   --name      your name: finds pages that name you without a link. Several spellings: "Fixwell, Fix Well"
   --print     an address on a flyer, a sign, a pack or in a QR code. Opened like a phone does it
   --own       your domain, when the printed address stands on another one
@@ -42,8 +43,9 @@ const PHONE =
   'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36 VibeSEO/1.0';
 const bare = (host) => host.toLowerCase().replace(/^www\./, '');
 const hostOf = (url) => bare(URL.parse(url)?.hostname ?? '');
-const isOwn = (url, domain) => hostOf(url) === domain || hostOf(url).endsWith(`.${domain}`);
-const domainOf = (text) => hostOf(webUrl(text));
+const isOwn = (url, domains) => domains.some((x) => hostOf(url) === x || hostOf(url).endsWith(`.${x}`));
+/** "new.com, old.com": the first one is the address of today. */
+const domainsOf = (text) => [...new Set(namesOf(text).map((x) => hostOf(webUrl(x))))];
 
 async function inTurns(list, keyOf, job, lanes = 8) {
   const queues = [...groupBy(list, keyOf).values()];
@@ -72,23 +74,25 @@ const offer = (text) =>
       .split(/[.!?]/)
       .at(-1);
     const after = text.slice(m.index, m.index + m[0].length + 80).split(/[.!?;,](?!\d)/)[0];
-    return !NO_BEFORE.test(before) && !REFUSED.test(before) && !REFUSED.test(after);
+    // "Guest posts are free and we never charge a fee": the no belongs to the last word, the money.
+    const inside = m[0].replace(/(\w+|\W)$/, '');
+    return ![before, inside].some((x) => NO_BEFORE.test(x)) && !REFUSED.test(before) && !REFUSED.test(after);
   })?.[0] ?? null;
 const BAD =
   /\b(casinos?|online slots?|slot machines?|sports betting|poker|payday loans?|escorts?|viagra|cialis|essay writing service|togel|judi (online|slot|bola)|satta|rummy cash)\b/i;
 
 /** The words of a link say nothing when they are the name, the address or "here". */
-const plainWords = (text, domain, named) =>
+const plainWords = (text, domains, named) =>
   !text.trim() ||
   named?.test(text) ||
-  text.toLowerCase().includes(domain.split('.')[0]) ||
+  domains.some((x) => text.toLowerCase().includes(x.split('.')[0])) ||
   /^(https?:|www\.)|^(here|website|visit( website)?|link|read more|more|source|homepage)$/i.test(text.trim());
 
-async function readPage(url, domain, named, open) {
+async function readPage(url, domains, named, open) {
   const answer = await open(url);
   const row = { url, status: answer.status };
   if (!answer.status) return { ...row, state: 'open', why: answer.error };
-  if (isOwn(answer.url, domain)) return { ...row, state: 'own', end: answer.url };
+  if (isOwn(answer.url, domains)) return { ...row, state: 'own', end: answer.url };
   if (answer.status === 404 || answer.status === 410) return { ...row, state: 'gone', why: `answers ${answer.status}` };
   const blocked = blockedBy(answer);
   if (blocked) return { ...row, state: 'open', why: blocked };
@@ -100,11 +104,14 @@ async function readPage(url, domain, named, open) {
     const href = a.href === null ? null : address(a.href, base);
     return href ? [{ href, rel: a.rel, text: a.text }] : [];
   });
-  const mine = anchors.filter((a) => isOwn(a.href, domain));
+  const mine = anchors.filter((a) => isOwn(a.href, domains));
   const canonical = doc.links.find((l) => l.rel.includes('canonical'));
   const original = canonical && address(canonical.href, base);
   const others = new Set(
-    anchors.map((a) => siteOf(hostOf(a.href))).filter((h) => h !== siteOf(hostOf(answer.url)) && h !== siteOf(domain)),
+    anchors
+      .filter((a) => !isOwn(a.href, domains))
+      .map((a) => siteOf(hostOf(a.href)))
+      .filter((h) => h !== siteOf(hostOf(answer.url))),
   );
   const rules = robotsRules(doc, answer.robotsTags);
   const closed = rulesFor(rules, 'googlebot').some((x) => x.rule === 'nofollow' || x.rule === 'none');
@@ -142,8 +149,14 @@ const unwrap = (word) =>
     .replace(/^<(.*)>$/, '$1')
     .replace(/^\((.*)\)$/, '$1');
 /** The addresses of a list. The bare name of a site, "example.com", stays bare: it names no page. */
-export function readList(text, domain) {
-  const rows = csv(text).map((row) => row.map((cell) => cell.trim().split(/\s+/).map(unwrap)));
+export function readList(text, domains) {
+  const wordsOf = (cell) =>
+    cell
+      .trim()
+      .replace(/^([-*•+]|\d+[.)])\s+/, '')
+      .split(/\s+/)
+      .map(unwrap);
+  const rows = csv(text).map((row) => row.map(wordsOf));
   // A table names its pages in full in one column, and then a title such as "Intro to Node.js" is no address.
   const full = new Set(rows.flatMap((row) => row.flatMap((words, i) => (FULL.test(words[0]) ? [i] : []))));
   const table = rows[0]?.length > 1 && full.size > 0;
@@ -156,19 +169,19 @@ export function readList(text, domain) {
     ),
   );
   // An export holds the page that links and the page of yours that it links to.
-  const all = found.map((x) => [x, address(FULL.test(x) ? x : `https://${x}`)]).filter(([, url]) => url && !isOwn(url, domain));
+  const all = found.map((x) => [x, address(FULL.test(x) ? x : `https://${x}`)]).filter(([, url]) => url && !isOwn(url, domains));
   return [...new Set(all.map(([x, url]) => (x.includes('/') ? url : x.toLowerCase())))];
 }
 
 export async function checkLinks(pages, { to, name = '', max = 200, open = follow }) {
   const r = report();
-  const domain = domainOf(to);
+  const domains = domainsOf(to);
   const ownName = nameTest(name);
   if (pages.length > max) r.open('pages left out', `${num(pages.length - max)} of ${num(pages.length)}. Take more with --max`);
   const onlyNames = new Set(pages.filter((x) => !FULL.test(x)).map((x) => `https://${x}/`));
   const addresses = pages.slice(0, max).map((x) => (FULL.test(x) ? x : `https://${x}/`));
   const rows = await inTurns(addresses, hostOf, async (url) => {
-    const row = await readPage(url, domain, ownName, open);
+    const row = await readPage(url, domains, ownName, open);
     return { ...row, url: safeText(url), bare: onlyNames.has(url) };
   });
   const list = (test) => rows.filter(test);
@@ -181,10 +194,10 @@ export async function checkLinks(pages, { to, name = '', max = 200, open = follo
       (l) => l.to,
     ),
   ];
-  await trustStart(`https://${domain}`);
+  for (const domain of domains) await trustStart(`https://${domain}`);
   const ends = await inTurns(
     targets,
-    () => domain,
+    () => 'own',
     async ([url]) => open(url),
     4,
   );
@@ -201,6 +214,13 @@ export async function checkLinks(pages, { to, name = '', max = 200, open = follo
       'links to a page of yours that does not work now',
       'your own server gave an error or no answer. Try again, then look into its log',
       sick.map((x) => `${safeText(x.url)}: ${x.status ? `answers ${x.status}` : x.error}`),
+    );
+  const old = targets.filter((x) => !isOwn(x[0], domains.slice(0, 1)) && !dead.includes(x));
+  if (old.length)
+    r.look(
+      'links that still name an old domain',
+      `${old.length} address${old.length === 1 ? '' : 'es'}. The redirect carries them. Ask the sites that matter most to write ${domains[0]}`,
+      old.map(([url, from]) => `${from[0].from}${from.length > 1 ? ` and ${from.length - 1} more` : ''}: ${safeText(url)}`),
     );
   const led = list((x) => x.state === 'own');
   if (led.length)
@@ -269,7 +289,7 @@ export async function checkLinks(pages, { to, name = '', max = 200, open = follo
   // Real links have the name, the address or "here". Many sites with the same sales words were asked or paid to write them.
   const words = groupBy(
     linked.flatMap((x) =>
-      [...new Set(x.links.filter((l) => !plainWords(l.words, domain, ownName)).map((l) => l.words.toLowerCase()))].map((w) => ({
+      [...new Set(x.links.filter((l) => !plainWords(l.words, domains, ownName)).map((l) => l.words.toLowerCase()))].map((w) => ({
         w,
         site: siteOf(hostOf(x.url)),
       })),
@@ -301,7 +321,7 @@ export async function checkLinks(pages, { to, name = '', max = 200, open = follo
     ...(x.original ? { original: safeText(x.original) } : {}),
     ...(x.end ? { end: safeText(x.end) } : {}),
   }));
-  return { domain, rows: clean, findings: r.items };
+  return { domain: domains.join(' and '), rows: clean, findings: r.items };
 }
 
 // ---------- addresses in print ----------
@@ -324,7 +344,7 @@ function sentOn(answer) {
 
 export async function checkPrinted(printed, { own } = {}) {
   const r = report();
-  const domain = own && domainOf(own);
+  const domains = own && domainsOf(own);
   const start = webUrl(printed);
   const url = new URL(start);
   await trustStart(start);
@@ -346,7 +366,7 @@ export async function checkPrinted(printed, { own } = {}) {
     );
   const say_ = safeUrl(answer.url);
 
-  if (SHORTENER.test(hostOf(start)) || (domain && !isOwn(start, domain)))
+  if (SHORTENER.test(hostOf(start)) || (domains && !isOwn(start, domains)))
     r.look(
       'an address that is not yours',
       `${hostOf(start)} can end, cost money or lead elsewhere while your print still hangs. Print an address of your own domain and redirect there`,
@@ -473,7 +493,7 @@ await runMain(
       return Number(results.some((x) => x.findings.some((f) => f.state === 'fail')));
     }
     if (!file || !values.to) throw usageError('give a list of pages and --to with your domain, or --print with an address');
-    const pages = readList(readText(file), domainOf(values.to));
+    const pages = readList(readText(file), domainsOf(values.to));
     if (!pages.length) throw new Error('no address of another site in the list');
     const result = await checkLinks(pages, {
       to: values.to,

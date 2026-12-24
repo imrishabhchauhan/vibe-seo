@@ -69,9 +69,12 @@ export function safeUrl(text) {
   url.username = url.password = '';
   return safeText(url.href);
 }
-/** Whole words, so that "postcode", "keyword" and "author" stay. A name such as resetToken is parted before. */
+/** In doubt a value is hidden: "oobCode" of a reset link opens an account. A name such as resetToken is parted before. */
 const PRIVATE_KEY =
-  /(^|[^a-z])(\w*(token|secret|password|api_?key)|key|sig|signature|pass(wd|code|phrase)?|pwd|pw|auth|authorization|(auth|access|login|reset|invite|verif\w*)_?code|otp|jwt|credentials?|session(_?id)?|sid|e_?mail|phone|mobile|tel)(?![a-z])|^code$/i;
+  /token|secret|passw|credential|jwt|(key|code)$|(^|[^a-z])(pass(code|phrase)?|pwd|pw|sig|signature|otp|sid|tel|auth(?!or)\w*|authori[sz]ation|(php|j|asp(net)?_?)?sess\w*|mobile(_?n(o|um)\w*)?)(?![a-z])|email|(^|_)e_mail|(?<!head|ear|micro|smart|i)phone(?!s)/i;
+/** Codes and keys that open nothing. */
+const HARMLESS =
+  /^(mon|tur|hoc|joc|whis|don|hot|sort|order)_?key$|(^|_)(post(al)?|zip|pin|country|state|city|area|region|lang(uage)?|currency|promo|coupon|discount|voucher|offer|campaign|product|item|article|course|store|shop|school|college|error|status|response|qr|bar|colou?r|source)_?code$/i;
 const isPrivateKey = (name) => {
   let text = name;
   try {
@@ -79,7 +82,8 @@ const isPrivateKey = (name) => {
   } catch {
     // A broken percent code stays as it is.
   }
-  return PRIVATE_KEY.test(text.replace(/([a-z\d])([A-Z])/g, '$1_$2').replace(/-/g, '_'));
+  text = text.replace(/([a-z\d])([A-Z])/g, '$1_$2').replace(/-/g, '_');
+  return PRIVATE_KEY.test(text) && !HARMLESS.test(text);
 };
 /** The same for a path or a line that holds one, and for every e-mail address in it. The text stays as it was written otherwise. */
 export const safeText = (text) =>
@@ -89,8 +93,8 @@ export const safeText = (text) =>
     .replace(/(%3F|%26|%23)([\w.-]+)%3D((?:(?!%26|%23)[^&#;\s])+)/gi, (all, mark, key) =>
       isPrivateKey(key) ? `${mark}${key}%3Dhidden` : all,
     )
-    // "react@18.2.0" and "logo@1.5x.png" are no people.
-    .replace(/[^\s/?&=:;,()]+(?:@|%40|%2540)(?!\d+\.\d|\dx\.)[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/giu, 'hidden');
+    // "react@18.2.0" and "logo@1.5x.png" are no people. The limit keeps a very long line fast.
+    .replace(/[^\s/?&=:;,()]{1,200}(?:@|%40|%2540)(?!\d+\.\d|\dx\.)[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/giu, 'hidden');
 
 // ---------- findings ----------
 
@@ -145,7 +149,6 @@ const PRIVATE_V4 = [
   ['172.16.0.0', 12],
   ['192.0.0.0', 24],
   ['192.168.0.0', 16],
-  ['198.18.0.0', 15],
 ];
 for (const [from, bits] of PRIVATE_V4) PRIVATE.addSubnet(from, bits);
 for (const [from, bits] of [

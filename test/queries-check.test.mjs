@@ -354,3 +354,27 @@ test('two parts that differ only in a column nobody knows are added, and a copy 
   assert.match((await check([part('VIDEO', 7), part('FAQ', 3)])).facts['query and page (1 rows)'] ?? '', /^10 clicks/);
   assert.match((await check([part('VIDEO', 7), part('VIDEO', 7)])).facts['query and page (1 rows)'] ?? '', /^7 clicks/);
 });
+
+// ---------- what a third review found ----------
+
+test('two folders without a number of all rows: each has its own end', async () => {
+  const csv = (folder, n, clicks) =>
+    `Page,Clicks,Impressions\n${many(n, (i) => `${site}/${folder}/${i},${Math.max(clicks - i, 0)},100`).join('\n')}\n`;
+  const text = (content) => {
+    const name = path.join(work, `${(n += 1)}.csv`);
+    writeFileSync(name, content);
+    return name;
+  };
+  assert.ok((await check([text(csv('blog', 1000, 1100)), text(csv('shop', 300, 700))])).rule('the list is cut'));
+  const second = `Page,Clicks,Impressions\n${many(300, (i) => `${site}/blog/z${i},50,100`).join('\n')}\n`;
+  assert.equal(
+    (await check([text(csv('blog', 1000, 1100)), text(second)])).rule('the list is cut'),
+    undefined,
+    'the second part of one list',
+  );
+});
+test('"Total" is never a search, wherever it stands', () => {
+  const read = (rows) => readRows(`Query,Clicks,Impressions\n${rows}\n`).rows.map((x) => x.query);
+  assert.deepEqual(read('Total,60,9000\nred,20,2000\nblue,10,1000'), ['red', 'blue']);
+  assert.deepEqual(read('red,20,2000\nTotal,20,2000'), ['red']);
+});

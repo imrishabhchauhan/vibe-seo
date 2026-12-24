@@ -57,7 +57,15 @@ function linksOf(links, answer) {
   // In an object only the field for the address may hold a short one: "Node.js" can be a title.
   const inside = (x, short) =>
     typeof x === 'string'
-      ? x.split(/[\s,;|]+/).flatMap((part) => part.match(ADDRESS) ?? (short && SHORT.test(part) ? [`https://${part}`] : []))
+      ? x.split(/[,;|\n]+/).flatMap((part) => {
+          const words = part
+            .trim()
+            .replace(/^([-*•+]|\d+[.)]|\[\d+\])\s+/, '')
+            .split(/\s+/);
+          // "Fixwell.com review - https://rival.example" is a title and one address.
+          const only = short && words.every((w) => SHORT.test(w) || /^https?:/i.test(w));
+          return words.flatMap((w) => w.match(ADDRESS) ?? (only ? [`https://${w}`] : []));
+        })
       : x && typeof x === 'object'
         ? Object.entries(x).flatMap(([key, value]) => inside(value, Array.isArray(x) || LINK_KEY.test(key)))
         : [];
@@ -83,18 +91,21 @@ export function readAnswers(text, { name, site, rivals = '' }) {
   if (!column.question) throw usageError('no column "question"');
   if (!column.answer && !column.named) throw usageError('no column "answer" and none "named"');
   const { test: namesMe } = finder(name, rivals);
+  if (column.cited && !column.links && list.some((row) => linksOf(row[column.cited]).length)) {
+    column.links = column.cited;
+    delete column.cited;
+  }
   const own = site ? namesOf(site).map((x) => hostOf(/^https?:/.test(x) ? x : `https://${x}`)) : null;
   const cell = (row, key) => (column[key] === undefined ? '' : row[column[key]]);
   const yes = (row, key, i) => {
     const value = String(cell(row, key) ?? '').trim();
-    if (YES.test(value)) return true;
+    if (YES.test(value) || Number(value) > 0) return true;
     if (NO.test(value)) return false;
     throw new Error(`answer ${i + 1}: "${value}" in the column "${column[key]}" is neither yes nor no`);
   };
-  let told = false;
+  // Somebody who writes an x for yes leaves the other cells empty.
+  const told = list.some((row) => String(cell(row, 'cited') ?? '').trim());
   const rows = list.map((row, i) => {
-    const said = column.cited !== undefined && String(cell(row, 'cited') ?? '').trim() !== '';
-    told ||= said;
     const answer = column.answer ? String(cell(row, 'answer') ?? '') : null;
     const urls = linksOf(cell(row, 'links'), answer);
     // The name inside an address is no mention that a reader sees.
@@ -107,7 +118,7 @@ export function readAnswers(text, { name, site, rivals = '' }) {
       empty: seen !== undefined && !seen?.trim(),
       named: answer === null ? yes(row, 'named', i) : namesMe(seen),
       cited:
-        said || (column.cited && answer === null)
+        told || (column.cited && answer === null)
           ? yes(row, 'cited', i)
           : own
             ? urls.some((u) => own.some((x) => hostOf(u) === x || hostOf(u).endsWith(`.${x}`)))

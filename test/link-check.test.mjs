@@ -56,6 +56,31 @@ test('the kind of each link', async () => {
   ]);
   assert.equal(r.findings.length, 1);
 });
+test('after a move: links to the old domain count too, and the report names them', async () => {
+  const pages = {
+    'https://a.example/': link(),
+    'https://b.example/': link('', 'https://www.fixwell-old.example/prices'),
+    'https://c.example/': link('', 'https://fixwell-old.example/gone'),
+    'https://d.example/': html('We like Fixwell.'),
+    'https://www.fixwell.example/': html('home'),
+    'https://www.fixwell-old.example/prices': html('prices'),
+  };
+  const from = ['a', 'b', 'c', 'd'].map((x) => `https://${x}.example/`);
+  const both = await check(pages, { pages: from, to: 'fixwell.example, fixwell-old.example', name: 'Fixwell' });
+  assert.match(both.rule('links found').what, /^on 3 of 4 pages/);
+  assert.deepEqual(both.rule('links that still name an old domain').evidence, [
+    'https://b.example/: https://www.fixwell-old.example/prices',
+  ]);
+  assert.match(both.rule('links that still name an old domain').what, /^1 address\. .* write fixwell\.example$/);
+  assert.equal(both.rule('links that end nowhere').evidence.length, 1);
+  assert.deepEqual(both.rule('named without a link').evidence, ['https://d.example/']);
+  const one = await check(pages, { pages: from, name: 'Fixwell' });
+  assert.match(one.rule('links found').what, /^on 1 of 4 pages/);
+  assert.equal(one.rule('links that still name an old domain'), undefined);
+  assert.deepEqual(readList('https://fixwell-old.example/x\nhttps://a.example/', ['fixwell.example', 'fixwell-old.example']), [
+    'https://a.example/',
+  ]);
+});
 test('a comma in rel, and a page that gives no link any weight', async () => {
   const r = await check({
     'https://a.example/': link('nofollow,ugc'),
@@ -180,19 +205,19 @@ test('the same sales words on many sites, but not the name', async () => {
   assert.equal((await check(pages('here'))).rule('the same words in many links'), undefined);
 });
 test('a list as text, as an export with own addresses, and with bare names', () => {
-  assert.deepEqual(readList('a.example/x\nhttps://b.example\n\nnot a page\n', 'fixwell.example'), [
+  assert.deepEqual(readList('a.example/x\nhttps://b.example\n\nnot a page\n', ['fixwell.example']), [
     'https://a.example/x',
     'https://b.example/',
   ]);
   assert.deepEqual(
-    readList('Linking page,Target page,Date\nhttps://a.example/x,https://www.fixwell.example/y,2026-12-01\n', 'fixwell.example'),
+    readList('Linking page,Target page,Date\nhttps://a.example/x,https://www.fixwell.example/y,2026-12-01\n', ['fixwell.example']),
     ['https://a.example/x'],
   );
   assert.deepEqual(
-    readList('Title,Referring page\nIntro to Node.js and vue.js,https://a.example/x\nNode.js,https://b.example/y\n', 'fixwell.example'),
+    readList('Title,Referring page\nIntro to Node.js and vue.js,https://a.example/x\nNode.js,https://b.example/y\n', ['fixwell.example']),
     ['https://a.example/x', 'https://b.example/y'],
   );
-  assert.deepEqual(readList('Site,Linking pages\nexample.org,1234\nhttp://\n', 'fixwell.example'), ['example.org']);
+  assert.deepEqual(readList('Site,Linking pages\nexample.org,1234\nhttp://\n', ['fixwell.example']), ['example.org']);
 });
 test('a name counts as whole words, in any script', () => {
   assert.ok(nameTest('C++ Club').test('our c++ club meets'));
@@ -332,6 +357,13 @@ test('the JSON holds no secret either', async () => {
 test('an offer of links, also beside a no that belongs to something else', async () => {
   const sells = async (text) => Boolean((await check({ 'https://a.example/': html(`<p>${text}</p>`) })).rule('sites that sell links'));
   for (const text of [
+    'Guest posts are free and we never charge a fee.',
+    'Guest posts: no fee, no payment.',
+    'Guest posts are not paid.',
+    'Guest post guidelines: no paid links.',
+  ])
+    assert.ok(!(await sells(text)), text);
+  for (const text of [
     'Do not hesitate to write to us: sponsored posts, price $100.',
     'No spam, guest posts from $50.',
     'No results found Home Buy backlinks',
@@ -345,7 +377,7 @@ test('an offer of links, also beside a no that belongs to something else', async
     assert.ok(!(await sells(text)), text);
 });
 test('a list in many spellings: nothing disappears', () => {
-  const read = (text) => readList(text, 'fixwell.example');
+  const read = (text) => readList(text, ['fixwell.example']);
   assert.deepEqual(read('Partner,Page\nA,https://a.example/x\nB,b.example/y\nNode.js,c.example\n'), [
     'https://a.example/x',
     'https://b.example/y',
@@ -367,7 +399,31 @@ test('a page that sends on to a page that sends on, and two that send to each ot
   assert.equal(round.rule('where it ends').state, 'fail');
 });
 test('more doors into the own network', () => {
-  for (const ip of ['2002:7f00:1::', '2002:c0a8:101::1', '64:ff9b:1::a00:1', 'fec0::1', '198.18.0.1', '192.0.0.1'])
-    assert.ok(isPrivate(ip), ip);
+  for (const ip of ['2002:7f00:1::', '2002:c0a8:101::1', '64:ff9b:1::a00:1', 'fec0::1', '192.0.0.1']) assert.ok(isPrivate(ip), ip);
   assert.ok(!isPrivate('2002:808:808::1'));
+  // Some proxy programs give every site an address from here.
+  assert.ok(!isPrivate('198.18.0.1'));
+});
+
+// ---------- what a third review found ----------
+
+test('codes and keys that open something are hidden, the harmless ones stay', () => {
+  for (const name of 'oobCode accesskey secretkey authkey privatekey passkey activation_code confirmation_code jsessionid PHPSESSID useremail emailaddress phonenumber mobile_no resetToken code key'.split(
+    ' ',
+  ))
+    assert.equal(safeText(`/a?${name}=abc123`), `/a?${name}=hidden`, name);
+  for (const name of 'keyword postcode pincode country_code promo_code monkey assessment author headphones smartphone tokyo'.split(' '))
+    assert.equal(safeText(`/a?${name}=abc123`), `/a?${name}=abc123`, name);
+});
+test('a very long line is read in no time', () => {
+  const start = Date.now();
+  safeText('a'.repeat(100_000));
+  assert.ok(Date.now() - start < 2000, String(Date.now() - start));
+});
+test('a list with marks before its lines', () => {
+  assert.deepEqual(readList('- https://a.example/x\n* b.example\n1. c.example\n', ['fixwell.example']), [
+    'https://a.example/x',
+    'b.example',
+    'c.example',
+  ]);
 });

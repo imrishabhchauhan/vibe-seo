@@ -275,3 +275,26 @@ test('Caddy: the page before, an address with a port, and a time that cannot be'
   assert.equal(caddy({}, { ts: 1e30 }).day, null);
   assert.equal(readLine(nginx({ remote_addr: '[2001:db8:1::7]:443' })).ip, '2001:db8:1::7');
 });
+
+// ---------- what a third review found ----------
+
+test('what the server itself puts behind the address is no parameter that somebody asked for', () => {
+  const pathOf = (more) => readLine(nginx({ remote_addr: real, ...more })).path;
+  assert.equal(pathOf({ request_uri: '/shop/1', uri: '/index.php', args: 'q=/shop/1&' }), '/shop/1');
+  assert.equal(pathOf({ request: 'GET /shop/2 HTTP/2.0', uri: '/index.php', args: 'q=/shop/2&' }), '/shop/2');
+});
+test('Caddy behind a CDN writes the CDN twice, and Apache can begin with the header', () => {
+  const edge = '203.0.113.5';
+  const caddy = (client_ip) =>
+    readLine(
+      JSON.stringify({
+        ts: 1796119200,
+        status: 200,
+        request: { uri: '/a', remote_ip: edge, client_ip, headers: { 'Cf-Connecting-Ip': [real] } },
+      }),
+    );
+  assert.deepEqual([caddy(edge).ip, caddy(edge).told], [edge, real]);
+  assert.deepEqual([caddy(other).ip, caddy(other).told], [other, undefined], 'with trusted proxies it is the visitor');
+  const apache = readLine(line(`${real}, ${edge}`, '/a'));
+  assert.deepEqual([apache.ip, apache.told, apache.path], [edge, real, '/a']);
+});

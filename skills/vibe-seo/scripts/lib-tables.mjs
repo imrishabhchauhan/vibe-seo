@@ -55,7 +55,9 @@ export const namesOf = (text) =>
 
 /** Finds a name as whole words, in several spellings. Null without a name. */
 export function nameTest(names) {
-  const list = namesOf(names).map((name) => {
+  // The longest first: "Fixwell India" must not leave "India" behind.
+  const byLength = namesOf(names).sort((a, b) => b.length - a.length);
+  const list = byLength.map((name) => {
     const text = name
       .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       .replace(/['‘’ʼ]/g, "['‘’ʼ]")
@@ -165,10 +167,23 @@ export function addUp(rows, keyOf) {
 }
 const sameNames = (has) => (row) => has.map((name) => row[name]).join('\n');
 const DURATION = /^(\d+\s*(h|m|s|min|sec)\.?\s*)+$|^\d+(:\d\d)+$/i;
-/** Columns of words that this script does not know: two rows that differ there are two things. `names` holds null for the known ones. */
-function unknownOf(names, rows) {
-  const isWord = (x) => Number.isNaN(number(x, true)) && !DURATION.test(x);
-  const dims = names.flatMap((name, i) => (name && rows.some((r) => isWord(r[i])) ? [i] : []));
+const EMPTY = /^(null|undefined|nan|n\/?a|none|∞|)$/i;
+/** Parts of the time and ids are written as numbers and still name something. */
+const NAMED_BY_NUMBER = /^(nth)?(iso|date|day|year)?(hour|minute|week|month|year)(of(day|week|month|year))?$|^dayofweek$/i;
+/**
+ * Columns that this script does not know, but that name things: two rows that differ there are two things.
+ * `names` holds null for the known ones, and `sure` tells which ones the API itself calls a dimension.
+ * Money (₹200), changes (+3) and empty cells are values, no names.
+ */
+function unknownOf(names, rows, sure = () => false) {
+  const isWord = (x) => {
+    const value = String(x ?? '')
+      .replace(/\p{Sc}|\b(usd|eur|gbp|inr|rs)\b\.?|^\s*[+~<>≈]/giu, '')
+      .trim();
+    return !EMPTY.test(value) && Number.isNaN(number(value, true)) && !DURATION.test(value);
+  };
+  const byNumber = (name) => NAMED_BY_NUMBER.test(name.replace(/[\s_-]/g, '')) || /(^|[a-z_\s])I[dD]$|[_\s]id$/.test(name);
+  const dims = names.flatMap((name, i) => (name && (sure(i) || byNumber(name) || rows.some((r) => isWord(r[i]))) ? [i] : []));
   return { names: dims.map((i) => names[i]).join(), of: (r) => dims.map((i) => r[i]).join('\n') };
 }
 /** One row for each name. The rows as they were are kept in `parts`, so that joinFiles can tell a second part from a copy. */
@@ -180,6 +195,7 @@ function summed(file, unknown) {
     file.rows = file.parts.map(({ extra, ...row }) => row);
   }
   if (file.has.length) file.rows = addUp(file.rows, key);
+  for (const end of file.ends ?? []) end.spans = [spanOf(file.parts ?? file.rows)];
   return file;
 }
 /** Two files hold the same list when they have the same columns, in any order. */
@@ -306,7 +322,11 @@ function withoutTotals(rows, name, keys) {
   const sums = keys.map((k) => total(rows, k));
   const isSum = (x, i) =>
     keys.every((k, n) => Math.abs(2 * x[k] - sums[n]) <= 1) || (i === rows.length - 1 && keys.every((k, n) => 2 * x[k] >= sums[n]));
-  return rows.filter((x, i) => !(GRAND.test(x[name].trim()) || (TOTAL.test(x[name].trim()) && rows.length > 2 && isSum(x, i))));
+  // Search Console writes every search in small letters, so "Total" is none. "total" can be the name of a company.
+  const noSearch = (x) => name !== 'query' || x[name] !== x[name].toLowerCase();
+  return rows.filter(
+    (x, i) => !(GRAND.test(x[name].trim()) || (TOTAL.test(x[name].trim()) && (noSearch(x) || (rows.length > 2 && isSum(x, i))))),
+  );
 }
 
 /** Days as 2026-11-28, also when a spreadsheet wrote them in another way. 03/04/2026 has two meanings, so the whole column decides. */
@@ -417,13 +437,24 @@ function finished(file, unknown) {
   return summed(file, unknown);
 }
 
-/** Two files that name the same number of all rows are pages of one list. With another number they are two lists, and each has its own end. */
+/** The highest and the lowest count of a file. The second part of one list begins where the first one stopped. */
+function spanOf(rows) {
+  const count = ['clicks', ...ADDED].find((name) => rows[0] && name in rows[0]);
+  const values = rows.map((row) => row[count] ?? 0);
+  return [values.reduce((a, b) => Math.max(a, b), -Infinity), values.reduce((a, b) => Math.min(a, b), Infinity)];
+}
+const goesOn = (spans, [top, low]) => spans.every(([a, b]) => top <= b || a <= low);
+/**
+ * Two files that name the same number of all rows are parts of one list. With another number they are two lists, and each has its own end.
+ * When no file names it, two exports that both begin at the top, of two folders for example, are two lists too.
+ */
 function joinEnds(known, file, twice) {
   const [more] = file.ends;
-  const same = known.ends.find((x) => x.all === more.all);
+  const same = known.ends.find((x) => x.all === more.all && (more.all || twice || goesOn(x.spans, more.spans[0])));
   known.ends = same ? known.ends.filter((x) => x !== same) : known.ends;
   const read = (same?.read ?? 0) + more.read - (same ? twice : 0);
-  known.ends = [...known.ends, { all: more.all, read, cut: more.all ? more.all > read : more.cut && (same?.cut ?? true) }];
+  const spans = [...(same?.spans ?? []), ...more.spans];
+  known.ends = [...known.ends, { all: more.all, read, spans, cut: more.all ? more.all > read : more.cut && (same?.cut ?? true) }];
   known.read = total(known.ends, 'read');
   known.all = total(known.ends, 'all');
   known.cut = known.ends.some((x) => x.cut === true) || (known.ends.find((x) => x.cut)?.cut ?? false);
@@ -467,6 +498,9 @@ export function joinFiles(files) {
         )
       : all;
     known.notes = [...new Set([...known.notes, ...file.notes])];
+    const names = new Set(known.rows.map(nameOf));
+    if (fine && !file.has.includes('date') && !both.length && file.rows.length >= 10 && file.rows.every((row) => names.has(nameOf(row))))
+      known.doubt = `two files hold the same names and differ only in "${known.extra}". They were added up as parts of one list. If they are two periods, give one at a time`;
     if (known.counts) known.counts = [...new Set([...known.counts, ...file.counts])];
     joinEnds(known, file, both.length);
   }
@@ -525,7 +559,15 @@ const isReport = (found) => found.some((f) => GA_COUNTS.includes(f)) && found.so
 /** Two periods or a comparison in one report: only the first is read, because adding them would count people twice. */
 function onePeriod(rows, notes) {
   const names = [...new Set(rows.map((x) => x.period))];
-  const kept = names.includes('date_range_0') ? 'date_range_0' : names[0];
+  // 2026-11-30, 20261130 and "Nov 1 - Nov 30, 2026"
+  const dayIn = (name) => {
+    const words = Date.parse(`${/[A-Z][a-z]{2,8} \d{1,2}, \d{4}/.exec(name)?.[0]} UTC`);
+    return (
+      /\d{4}-?\d\d-?\d\d/.exec(name)?.[0].replace(/-/g, '') ?? (words ? new Date(words).toISOString().slice(0, 10).replace(/-/g, '') : '')
+    );
+  };
+  const latest = names.every(dayIn) ? [...names].sort((a, b) => dayIn(b).localeCompare(dayIn(a)))[0] : names[0];
+  const kept = names.find((x) => x === 'date_range_0') ?? names.find((x) => /^(current|this)\b/i.test(x)) ?? latest;
   if (names.length > 1)
     notes.push(
       `the report holds ${names.length} periods or groups. Only "${kept}" was read, and not ${names.filter((x) => x !== kept).join(', ')}`,
@@ -564,9 +606,11 @@ export function readAnalytics(text) {
   const lone = isJson(text) || point ? null : column((f) => ['keyEvents', 'revenue'].includes(f)).find((x) => /^\d{1,3}\.\d{3}$/.test(x));
   if (lone) notes.push(`"${lone}" can be a fraction or thousands. It was read as ${num(number(lone))}`);
   const cell = cells(isJson(text) ? plain : (value, small) => number(value, small, point), notes);
+  const dimensions = (data.dimensionHeaders ?? data.dimension_headers ?? []).length;
   const unknown = unknownOf(
     head.map((name, i) => (found[i] ? null : name)),
     lines,
+    (i) => i < dimensions,
   );
   let rows = [];
   for (const line of lines) {
@@ -585,12 +629,12 @@ export function readAnalytics(text) {
     rows.push(row);
   }
   cell.done();
+  if (found.includes('period')) rows = onePeriod(rows, notes);
   // On the screen the line with the totals has no name. A real row without a name, a visit without a landing page, is smaller.
   const main = found.find((f) => GA_COUNTS.includes(f));
   if (!isJson(text) && rows.length > 1)
     rows = rows.filter((row) => has.some((name) => row[name]) || row[main] < 0.9 * (total(rows, main) - row[main]));
   const end = endOf(data, isJson(text) ? lines.length : rows.length, has);
-  if (found.includes('period')) rows = onePeriod(rows, notes);
   if (has.includes('sourceMedium')) has.push('source', 'medium');
   if (has.includes('date') && rows.length) isoDates(rows.map((r) => r.date)).forEach((d, i) => (rows[i].date = d));
   const meta = data.metadata ?? {};

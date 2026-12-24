@@ -400,7 +400,7 @@ export function readLists(files, { brand, before = [] } = {}) {
   const r = report();
   const facts = {};
   for (const file of files) {
-    for (const note of file.notes) r.look('the file', note);
+    for (const note of [...file.notes, file.doubt].filter(Boolean)) r.look('the file', note);
     const both = file.has.includes('query') && file.has.includes('page');
     const label = (x) => {
       const host = file.hosts > 1 ? x.host : '';

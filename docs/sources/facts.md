@@ -183,6 +183,7 @@ A line without a row is advice, not a fact.
 | moves | Googlebot follows up to 10 redirects; keep chains short | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Keep redirects at least 1 year, better for good | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Change of Address: for domain or subdomain moves, for every old variant including www; not for http to https, www only, or a folder | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes ; https://support.google.com/webmasters/answer/9370220 |
+| moves | Ask the sites that link to you to write the new address, those with the most visits first | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | Submit the new sitemap after the move (the old one shows the old addresses dropping) | official | https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes |
 | moves | `--redirects` finds lost addresses, moves to the start page, wrong targets and temporary redirects | test | `test/site-crawl.test.mjs` |
 | languages | .io, .ai, .co, .me, .tv and others count as neutral | official | https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites |

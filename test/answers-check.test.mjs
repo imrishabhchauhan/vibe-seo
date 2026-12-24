@@ -221,3 +221,30 @@ test('after a move the old domain is yours too', async () => {
     undefined,
   );
 });
+
+// ---------- what a third review found ----------
+
+test('a title that holds your address is not your page', async () => {
+  const from = (links) => check(times(20, () => row('Try Phonefix.', { links })));
+  assert.equal((await from('Fixwell.example review: the truth - https://rival.example/fixwell')).table[0].cited, 0);
+  for (const links of [
+    'fixwell.example',
+    'rival.example fixwell.example',
+    'rival.example; fixwell.example/a',
+    '1. https://fixwell.example/a',
+  ])
+    assert.equal((await from(links)).table[0].cited, 20, links);
+});
+test('an x for yes and an empty cell for no, a number of links, and the addresses themselves', async () => {
+  const read = async (cells) =>
+    (await check(`question,answer,cited\n${times(20, (i) => `a${i},Try Phonefix.,${cells(i)}`).join('\n')}\n`)).table[0].cited;
+  assert.equal(await read((i) => (i % 2 ? 'x' : '')), 10);
+  assert.equal(await read((i) => i % 4), 15);
+  assert.equal(await read((i) => (i < 5 ? 'https://fixwell.example/a' : 'rival.example')), 5);
+});
+test('a longer spelling of your own name is you, also when you stand in the list of rivals', async () => {
+  const rows = times(20, () => row('Try Fixwell India.'));
+  const r = await check(rows, '--name', 'Fixwell, Fixwell India', '--rivals', 'Fixwell India, Acme');
+  assert.equal(r.table[0].named, 20);
+  assert.equal(r.rule('they are named, you are not'), undefined);
+});
