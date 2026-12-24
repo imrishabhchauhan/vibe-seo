@@ -378,3 +378,15 @@ test('"Total" is never a search, wherever it stands', () => {
   assert.deepEqual(read('Total,60,9000\nred,20,2000\nblue,10,1000'), ['red', 'blue']);
   assert.deepEqual(read('red,20,2000\nTotal,20,2000'), ['red']);
 });
+
+// ---------- what a fourth review found ----------
+
+test('two parts of a list that is sorted by address: nothing says that it is cut', async () => {
+  const part = (from, to) => {
+    const name = path.join(work, `${(n += 1)}.csv`);
+    const lines = many(to - from, (i) => `${site}/p${String(from + i).padStart(5, '0')},${(i * 7) % 90},1000`);
+    writeFileSync(name, `Page,Clicks,Impressions\n${lines.join('\n')}\n`);
+    return name;
+  };
+  assert.equal((await check([part(0, 1000), part(1000, 1300)])).rule('the list is cut'), undefined);
+});

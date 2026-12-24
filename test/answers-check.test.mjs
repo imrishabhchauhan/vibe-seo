@@ -248,3 +248,33 @@ test('a longer spelling of your own name is you, also when you stand in the list
   assert.equal(r.table[0].named, 20);
   assert.equal(r.rule('they are named, you are not'), undefined);
 });
+
+// ---------- what a fourth review found ----------
+
+test('short addresses with numbers, marks and words between them', async () => {
+  for (const links of [
+    '1. rival.example 2. fixwell.example',
+    'fixwell.example +2',
+    'fixwell.example / rival.example',
+    'rival.example and fixwell.example',
+    '[1] rival.example [2] fixwell.example',
+    'fixwell.example (official site)',
+    'Sources: rival.example fixwell.example.',
+    '(fixwell.example)',
+    'https://rival.example/a fixwell.example',
+  ])
+    assert.equal((await check(times(20, () => row('Try Phonefix.', { links })))).table[0].cited, 20, links);
+});
+test('a column that says yes and no, and is empty in some rows', async () => {
+  const some = (i) => (i < 4 ? 'yes' : i < 6 ? 'no' : '');
+  const linked = await check(times(20, (i) => ({ ...row('Try Phonefix.', { links: 'https://fixwell.example/a' }), cited: some(i) })));
+  assert.equal(linked.table[0].cited, 18);
+  const alone = await check(`question,answer,cited\n${times(20, (i) => `a${i},Try Phonefix.,${some(i)}`).join('\n')}\n`);
+  assert.equal(alone.table[0].cited, null);
+  assert.match(alone.rule('cited').what, /nothing for 14/);
+  const mixed = (i) => (i < 10 ? 'yes' : i < 19 ? 'no' : 'https://fixwell.example/a');
+  assert.equal(
+    (await check(`question,answer,cited\n${times(20, (i) => `a${i},Try Phonefix.,${mixed(i)}`).join('\n')}\n`)).table[0].cited,
+    11,
+  );
+});

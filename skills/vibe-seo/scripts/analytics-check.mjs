@@ -43,12 +43,11 @@ const bare = (host) => host.toLowerCase().replace(/^www\./, '');
 /** The one with the largest sum. */
 const largest = (rows, keyOf, count) =>
   [...groupBy(rows, keyOf)].map(([name, list]) => ({ name, n: total(list, count) })).sort((a, b) => b.n - a.n)[0]?.name;
-/** The rows of one site: that of Search Console when it is known, otherwise the one with the most visits. `wide` takes all names under its domain. */
-function ofOneSite(file, rows, searchHost, wide = false) {
+/** The rows of one site: that of Search Console when it is known, otherwise the one with the most visits. */
+function ofOneSite(file, rows, searchHost) {
   if (!file.has.includes('hostName')) return { rows, on: '' };
   const hostsOf = (x) => bare(x.hostName);
   const host = rows.some((x) => hostsOf(x) === searchHost) ? searchHost : largest(rows, hostsOf, 'sessions');
-  if (wide && host) return { rows: rows.filter((x) => siteOf(hostsOf(x)) === siteOf(host)), on: ` on all names of ${siteOf(host)}` };
   return { rows: rows.filter((x) => hostsOf(x) === host), on: ` on ${host}` };
 }
 
@@ -464,28 +463,32 @@ function joinPages(file, search, host, r, facts) {
 }
 
 /** A property of Search Console can hold one host name or a whole domain. Its list by date does not say which, its list by page does. */
-function joinDays(file, search, searchHost, listed, r) {
+function joinDays(file, search, listed, r) {
   const { rows } = fromGoogle(file);
-  const judge = (host, wide) => {
+  const nameOf = (x) => bare(x.hostName);
+  const judge = (names) => {
     const own = report();
-    daysTogether(file, search, ofOneSite(file, rows, host, wide), own);
+    const others = rows.filter((x) => !names.includes(nameOf(x)) && names.some((n) => siteOf(n) === siteOf(nameOf(x))));
+    daysTogether(file, search, { rows: rows.filter((x) => names.includes(nameOf(x))), others, on: ` on ${names.join(', ')}` }, own);
     return own.items;
   };
-  if (listed.size) return r.items.push(...judge(searchHost, listed.size > 1));
-  const names = file.has.includes('hostName')
-    ? byMost(
-        groupBy(rows, (x) => bare(x.hostName)),
-        'sessions',
-      )
-    : [];
-  const ofSite = names.filter((x) => siteOf(x.name) === siteOf(names[0].name));
-  const large = ofSite.filter((x) => x.sessions >= 0.05 * total(ofSite, 'sessions')).slice(0, 5);
+  if (!file.has.includes('hostName')) return daysTogether(file, search, { rows, others: [], on: '' }, r);
+  const known = byMost(groupBy(rows, nameOf), 'sessions');
+  const named = known.map((x) => x.name).filter((x) => listed.has(x));
+  if (named.length) return r.items.push(...judge(named));
+  if (listed.size)
+    return r.open(
+      'visits for each click over time',
+      `no visit from Google under a host name of the list by page (${[...listed].slice(0, 3).join(', ')})`,
+    );
+  const large = known.filter((x) => x.sessions >= 0.05 * total(known, 'sessions')).slice(0, 5);
   const told = (items) => items.map((x) => (x.state === 'look' ? x.rule : 'nothing to see')).join(', ');
+  const sites = [...groupBy(large, (x) => siteOf(x.name))].filter(([, list]) => list.length > 1);
   const results = [
-    ...large.map((x) => [`${x.name} alone`, judge(x.name, false)]),
-    ['all names of the domain', judge(large[0]?.name, true)],
+    ...large.map((x) => [`${x.name} alone`, judge([x.name])]),
+    ...sites.map(([site]) => [`all names of ${site}`, judge(known.map((x) => x.name).filter((x) => siteOf(x) === site))]),
   ];
-  if (new Set(results.map(([, items]) => told(items))).size === 1) return r.items.push(...results[0][1]);
+  if (new Set(results.map(([, items]) => told(items))).size < 2) return r.items.push(...(results[0]?.[1] ?? []));
   r.open(
     'visits for each click over time',
     'the list by date does not say which host names it holds, and they give different results. Add the list by page with --search',
@@ -493,7 +496,7 @@ function joinDays(file, search, searchHost, listed, r) {
   );
 }
 
-function daysTogether(file, search, { rows, on }, r) {
+function daysTogether(file, search, { rows, others, on }, r) {
   const visitsOn = new Map([...groupBy(rows, (x) => x.date)].map(([d, list]) => [d, total(list, 'sessions')]));
   const clicksOn = new Map([...groupBy(search.rows, (x) => x.date)].map(([d, list]) => [d, total(list, 'clicks')]));
   // A day without a row in Analytics is a day without a visit, from the first to the last day of its report.
@@ -523,10 +526,14 @@ function daysTogether(file, search, { rows, on }, r) {
     [[]],
   );
   const empty = runs.filter((run) => total(run, 'clicks') * usual >= 7).flat();
+  const without = new Set(empty.map((x) => x.date));
+  const elsewhere = [...new Set(others.filter((x) => without.has(x.date) && x.sessions).map((x) => bare(x.hostName)))]
+    .slice(0, 3)
+    .join(', ');
   if (empty.length)
     r.look(
       'days with clicks and no visit',
-      `${num(empty.length)} days${on}. On those days the tag did not run, or the consent banner held it back`,
+      `${num(empty.length)} days${on}. ${elsewhere ? `On those days Analytics has visits only under ${elsewhere}. Either the tag died here, or these pages moved to that name` : 'On those days the tag did not run, or the consent banner held it back'}`,
       empty.slice(0, 10).map((x) => `${x.date}: ${num(x.clicks)} clicks`),
     );
   if (both.length < 21 || median(both.map((x) => x.clicks)) < 20)
@@ -592,7 +599,7 @@ export function readReports(files, search = []) {
     const dated = search.find((f) => f.has.includes('date'));
     const byDay = best('sessions', 'date', 'source', 'medium') ?? best('sessions', 'date', 'channel') ?? day;
     const listed = new Set((pages?.rows ?? []).map((x) => pageKey(x.page).host));
-    if (dated && byDay) joinDays(byDay, dated, searchHost, listed, r);
+    if (dated && byDay) joinDays(byDay, dated, listed, r);
   } else r.open('against Search Console', 'give its list by page or by date with --search');
   return { facts, findings: r.items };
 }

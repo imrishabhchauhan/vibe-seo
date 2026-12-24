@@ -75,7 +75,9 @@ const offer = (text) =>
       .at(-1);
     const after = text.slice(m.index, m.index + m[0].length + 80).split(/[.!?;,](?!\d)/)[0];
     // "Guest posts are free and we never charge a fee": the no belongs to the last word, the money.
-    const inside = m[0].replace(/(\w+|\W)$/, '');
+    // An amount is a price, also beside "no hidden fee".
+    const amount = /[$€£₹]\s?\d|\d\s?[$€£₹]/.test(text.slice(m.index, m.index + m[0].length + 8));
+    const inside = amount ? '' : m[0].replace(/(\w+|\W)$/, '');
     return ![before, inside].some((x) => NO_BEFORE.test(x)) && !REFUSED.test(before) && !REFUSED.test(after);
   })?.[0] ?? null;
 const BAD =
@@ -215,12 +217,23 @@ export async function checkLinks(pages, { to, name = '', max = 200, open = follo
       'your own server gave an error or no answer. Try again, then look into its log',
       sick.map((x) => `${safeText(x.url)}: ${x.status ? `answers ${x.status}` : x.error}`),
     );
-  const old = targets.filter((x) => !isOwn(x[0], domains.slice(0, 1)) && !dead.includes(x));
-  if (old.length)
+  const old = targets
+    .map(([url, from], i) => ({ url, from, end: ends[i] }))
+    .filter((x) => !isOwn(x.url, domains.slice(0, 1)) && x.end.status > 0 && x.end.status < 400 && !x.end.endless);
+  const [moved, stayed] = [true, false].map((want) => old.filter((x) => isOwn(x.end.url, domains.slice(0, 1)) === want));
+  const oldLines = (some) =>
+    some.map((x) => `${x.from[0].from}${x.from.length > 1 ? ` and ${x.from.length - 1} more` : ''}: ${safeText(x.url)}`);
+  if (moved.length)
     r.look(
       'links that still name an old domain',
-      `${old.length} address${old.length === 1 ? '' : 'es'}. The redirect carries them. Ask the sites that matter most to write ${domains[0]}`,
-      old.map(([url, from]) => `${from[0].from}${from.length > 1 ? ` and ${from.length - 1} more` : ''}: ${safeText(url)}`),
+      `${moved.length} address${moved.length === 1 ? '' : 'es'}. A redirect leads to ${domains[0]}. Ask the sites that matter most to write that name`,
+      oldLines(moved),
+    );
+  if (stayed.length)
+    r.look(
+      'the other domain answers by itself',
+      `${stayed.length} address${stayed.length === 1 ? '' : 'es'} with a link and no redirect to ${domains[0]}. After a move that is a missing redirect`,
+      oldLines(stayed),
     );
   const led = list((x) => x.state === 'own');
   if (led.length)

@@ -298,3 +298,12 @@ test('Caddy behind a CDN writes the CDN twice, and Apache can begin with the hea
   const apache = readLine(line(`${real}, ${edge}`, '/a'));
   assert.deepEqual([apache.ip, apache.told, apache.path], [edge, real, '/a']);
 });
+
+// ---------- what a fourth review found ----------
+
+test('a path without its parameters, and a dash for nothing', () => {
+  const pathOf = (more) => readLine(nginx({ remote_addr: real, ...more })).path;
+  assert.equal(pathOf({ uri: undefined, request: 'GET /shop HTTP/2.0', query_string: 'a=1' }), '/shop?a=1');
+  assert.equal(pathOf({ request_uri: '-', uri: '/shop' }), '/shop');
+  assert.equal(pathOf({ request_uri: '/product/5', uri: '/product.php', args: 'id=5' }), '/product/5');
+});

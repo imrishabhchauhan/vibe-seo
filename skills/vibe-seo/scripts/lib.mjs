@@ -71,10 +71,10 @@ export function safeUrl(text) {
 }
 /** In doubt a value is hidden: "oobCode" of a reset link opens an account. A name such as resetToken is parted before. */
 const PRIVATE_KEY =
-  /token|secret|passw|credential|jwt|(key|code)$|(^|[^a-z])(pass(code|phrase)?|pwd|pw|sig|signature|otp|sid|tel|auth(?!or)\w*|authori[sz]ation|(php|j|asp(net)?_?)?sess\w*|mobile(_?n(o|um)\w*)?)(?![a-z])|email|(^|_)e_mail|(?<!head|ear|micro|smart|i)phone(?!s)/i;
+  /token|secret|passw|credential|jwt|(api|access|private|client|order)_?key|(key|code)$|(^|[^a-z])(pass(code|phrase)?|pwd|pw|sig|signature|otp|sid|tel|auth(?!or)\w*|authori[sz]ation|(php|j|asp(net)?_?)?sess\w*|mobile(_?n(o|um)\w*)?)(?![a-z])|email|(^|_)e_mail|(?<!head|ear|micro|smart|i)phone(?!s)/i;
 /** Codes and keys that open nothing. */
 const HARMLESS =
-  /^(mon|tur|hoc|joc|whis|don|hot|sort|order)_?key$|(^|_)(post(al)?|zip|pin|country|state|city|area|region|lang(uage)?|currency|promo|coupon|discount|voucher|offer|campaign|product|item|article|course|store|shop|school|college|error|status|response|qr|bar|colou?r|source)_?code$/i;
+  /^(mon|tur|hoc|joc|whis|don|hot|sort)_?key$|(^|_)(post(al)?|zip|pin|country|state|city|area|region|lang(uage)?|currency|promo|coupon|discount|voucher|offer|campaign|product|item|article|course|store|shop|school|college|error|status|response|qr|bar|colou?r|source)_?code$/i;
 const isPrivateKey = (name) => {
   let text = name;
   try {
@@ -82,7 +82,11 @@ const isPrivateKey = (name) => {
   } catch {
     // A broken percent code stays as it is.
   }
-  text = text.replace(/([a-z\d])([A-Z])/g, '$1_$2').replace(/-/g, '_');
+  // api_key_2, accessKeyId and key[] are keys too.
+  text = text
+    .replace(/([a-z\d])([A-Z])/g, '$1_$2')
+    .replace(/[^\p{L}\d]+/gu, '_')
+    .replace(/(_?v?\d+|_id|_)+$/i, '');
   return PRIVATE_KEY.test(text) && !HARMLESS.test(text);
 };
 /** The same for a path or a line that holds one, and for every e-mail address in it. The text stays as it was written otherwise. */

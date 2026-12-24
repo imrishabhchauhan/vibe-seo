@@ -20,7 +20,7 @@ const web =
     const x = pages[url] ?? { status: 404 };
     const { status = 200, headers = {}, body = '' } = typeof x === 'string' ? { body: x } : x;
     return {
-      url,
+      url: x.end ?? url,
       status,
       headers: { 'content-type': 'text/html', ...headers },
       robotsTags: headers.robots ? [headers.robots] : [],
@@ -63,19 +63,22 @@ test('after a move: links to the old domain count too, and the report names them
     'https://c.example/': link('', 'https://fixwell-old.example/gone'),
     'https://d.example/': html('We like Fixwell.'),
     'https://www.fixwell.example/': html('home'),
-    'https://www.fixwell-old.example/prices': html('prices'),
+    'https://e.example/': link('', 'https://fixwell-old.example/about'),
+    'https://www.fixwell-old.example/prices': { body: html('prices'), end: 'https://fixwell.example/prices' },
+    'https://fixwell-old.example/about': html('about'),
   };
-  const from = ['a', 'b', 'c', 'd'].map((x) => `https://${x}.example/`);
+  const from = ['a', 'b', 'c', 'd', 'e'].map((x) => `https://${x}.example/`);
   const both = await check(pages, { pages: from, to: 'fixwell.example, fixwell-old.example', name: 'Fixwell' });
-  assert.match(both.rule('links found').what, /^on 3 of 4 pages/);
+  assert.match(both.rule('links found').what, /^on 4 of 5 pages/);
   assert.deepEqual(both.rule('links that still name an old domain').evidence, [
     'https://b.example/: https://www.fixwell-old.example/prices',
   ]);
-  assert.match(both.rule('links that still name an old domain').what, /^1 address\. .* write fixwell\.example$/);
+  assert.match(both.rule('links that still name an old domain').what, /^1 address\. A redirect leads to fixwell\.example\./);
+  assert.deepEqual(both.rule('the other domain answers by itself').evidence, ['https://e.example/: https://fixwell-old.example/about']);
   assert.equal(both.rule('links that end nowhere').evidence.length, 1);
   assert.deepEqual(both.rule('named without a link').evidence, ['https://d.example/']);
   const one = await check(pages, { pages: from, name: 'Fixwell' });
-  assert.match(one.rule('links found').what, /^on 1 of 4 pages/);
+  assert.match(one.rule('links found').what, /^on 1 of 5 pages/);
   assert.equal(one.rule('links that still name an old domain'), undefined);
   assert.deepEqual(readList('https://fixwell-old.example/x\nhttps://a.example/', ['fixwell.example', 'fixwell-old.example']), [
     'https://a.example/',
@@ -363,6 +366,7 @@ test('an offer of links, also beside a no that belongs to something else', async
     'Guest post guidelines: no paid links.',
   ])
     assert.ok(!(await sells(text)), text);
+  for (const text of ['Guest posts: $50, no hidden fee', 'Guest posts no limit $40']) assert.ok(await sells(text), text);
   for (const text of [
     'Do not hesitate to write to us: sponsored posts, price $100.',
     'No spam, guest posts from $50.',
@@ -426,4 +430,15 @@ test('a list with marks before its lines', () => {
     'b.example',
     'c.example',
   ]);
+});
+
+// ---------- what a fourth review found ----------
+
+test('numbered keys, ids of keys and lists of keys are hidden too', () => {
+  for (const name of 'order_key api_key_2 key1 key_1 apikey_v2 api_key_id accessKeyId AWSAccessKeyId api_key[] key[] key%5B%5D reset_code_2 verification_code_1'.split(
+    ' ',
+  ))
+    assert.equal(safeText(`/a?${name}=abc123`), `/a?${name}=hidden`, name);
+  for (const name of 'postcode_2 country_code_1 utm_id page_id v2 id'.split(' '))
+    assert.equal(safeText(`/a?${name}=abc123`), `/a?${name}=abc123`, name);
 });

@@ -58,13 +58,11 @@ function linksOf(links, answer) {
   const inside = (x, short) =>
     typeof x === 'string'
       ? x.split(/[,;|\n]+/).flatMap((part) => {
-          const words = part
-            .trim()
-            .replace(/^([-*•+]|\d+[.)]|\[\d+\])\s+/, '')
-            .split(/\s+/);
-          // "Fixwell.com review - https://rival.example" is a title and one address.
-          const only = short && words.every((w) => SHORT.test(w) || /^https?:/i.test(w));
-          return words.flatMap((w) => w.match(ADDRESS) ?? (only ? [`https://${w}`] : []));
+          const words = part.split(/\s+/).map((w) => w.replace(/^[([<"'“]+|[)\]>"'”:.]+$/g, ''));
+          const isShort = (w) => SHORT.test(w);
+          // "Fixwell.com review - https://rival.example" is a title and one address. Only there a short one does not count.
+          const title = words.some((w) => /^https?:/i.test(w)) && words.some((w) => w && !isShort(w) && !/^https?:|^\W*\d*\W*$/i.test(w));
+          return words.flatMap((w) => w.match(ADDRESS) ?? (short && !title && isShort(w) ? [`https://${w}`] : []));
         })
       : x && typeof x === 'object'
         ? Object.entries(x).flatMap(([key, value]) => inside(value, Array.isArray(x) || LINK_KEY.test(key)))
@@ -91,10 +89,6 @@ export function readAnswers(text, { name, site, rivals = '' }) {
   if (!column.question) throw usageError('no column "question"');
   if (!column.answer && !column.named) throw usageError('no column "answer" and none "named"');
   const { test: namesMe } = finder(name, rivals);
-  if (column.cited && !column.links && list.some((row) => linksOf(row[column.cited]).length)) {
-    column.links = column.cited;
-    delete column.cited;
-  }
   const own = site ? namesOf(site).map((x) => hostOf(/^https?:/.test(x) ? x : `https://${x}`)) : null;
   const cell = (row, key) => (column[key] === undefined ? '' : row[column[key]]);
   const yes = (row, key, i) => {
@@ -103,11 +97,17 @@ export function readAnswers(text, { name, site, rivals = '' }) {
     if (NO.test(value)) return false;
     throw new Error(`answer ${i + 1}: "${value}" in the column "${column[key]}" is neither yes nor no`);
   };
-  // Somebody who writes an x for yes leaves the other cells empty.
-  const told = list.some((row) => String(cell(row, 'cited') ?? '').trim());
+  const isOwn = (urls) => urls.some((u) => own.some((x) => hostOf(u) === x || hostOf(u).endsWith(`.${x}`)));
+  const written = list.map((row) => String(cell(row, 'cited') ?? '').trim());
+  const told = written.some(Boolean);
+  // Somebody who writes an x for yes leaves the other cells empty. Beside a written no an empty cell says nothing: then the links decide.
+  const partly = told && written.some((x) => x && NO.test(x)) && written.includes('');
+  const byLinks = Boolean(own && column.links);
   const rows = list.map((row, i) => {
     const answer = column.answer ? String(cell(row, 'answer') ?? '') : null;
-    const urls = linksOf(cell(row, 'links'), answer);
+    // The column can hold the addresses themselves.
+    const inCell = YES.test(written[i]) || NO.test(written[i]) || Number(written[i]) > 0 ? [] : linksOf(written[i]);
+    const urls = [...linksOf(cell(row, 'links'), answer), ...inCell];
     // The name inside an address is no mention that a reader sees.
     const seen = answer?.replace(ADDRESS, ' ');
     return {
@@ -118,11 +118,11 @@ export function readAnswers(text, { name, site, rivals = '' }) {
       empty: seen !== undefined && !seen?.trim(),
       named: answer === null ? yes(row, 'named', i) : namesMe(seen),
       cited:
-        told || (column.cited && answer === null)
-          ? yes(row, 'cited', i)
-          : own
-            ? urls.some((u) => own.some((x) => hostOf(u) === x || hostOf(u).endsWith(`.${x}`)))
-            : null,
+        inCell.length || (partly && !written[i] && byLinks)
+          ? own && isOwn(urls)
+          : told || (column.cited && answer === null)
+            ? yes(row, 'cited', i)
+            : own && isOwn(urls),
       sites: [...new Set(urls.map(hostOf).filter(Boolean))],
       // Naming you when the question already does proves nothing.
       given: namesMe(String(cell(row, 'question'))),
@@ -131,12 +131,22 @@ export function readAnswers(text, { name, site, rivals = '' }) {
   // Without a column for links, and with no address in any text, nobody wrote down what was cited.
   if (!column.links && !told && !(column.cited && !column.answer) && !rows.some((x) => x.sites.length))
     for (const x of rows) x.cited = null;
+  const gaps = partly && !byLinks ? written.filter((x) => !x).length : 0;
+  if (gaps) for (const x of rows) x.cited = null;
   const dated = rows.filter((x) => x.date);
   if (dated.length) {
     const iso = isoDates(dated.map((x) => x.date.replace(/^(\d{4}-\d\d-\d\d)[T ].*/, '$1')));
     dated.forEach((x, i) => (x.date = iso[i]));
   }
-  return { rows, hasLinks: Boolean(column.links || column.answer), hasDate: dated.length > 0, hasText: Boolean(column.answer), name, own };
+  return {
+    rows,
+    hasLinks: Boolean(column.links || column.answer),
+    hasDate: dated.length > 0,
+    hasText: Boolean(column.answer),
+    name,
+    own,
+    gaps,
+  };
 }
 
 const percent = (x) => `${Math.round(100 * x)}%`;
@@ -205,6 +215,11 @@ export function checkAnswers(now, before, { rivals = '' } = {}) {
       );
     if (x.days === 1) r.look('all on one day', `${x.engine}: answers change from day to day. Spread them over a week or more`);
   }
+  if (now.gaps)
+    r.open(
+      'cited',
+      `the column says yes or no for some answers and nothing for ${now.gaps}. Fill it for all, or give a column with the links`,
+    );
   if (!now.hasDate) r.look('no dates', 'nobody can say later which time this was');
 
   const questions = groupBy(open, (x) => x.question);

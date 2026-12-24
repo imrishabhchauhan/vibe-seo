@@ -368,9 +368,15 @@ test('a second site in the property does not change the first one', async () => 
     [[...daily(60, () => 100), ...blog.map((x) => ({ ...x, hostName: 'blog.example.net' }))]],
     clicks(60, () => 100),
   );
-  assert.equal(r.rule('visits for each click stay the same').state, 'pass');
+  assert.equal(r.rule('visits for each click over time').state, 'open');
   assert.equal(r.rule('the number of visits changed for good'), undefined);
   assert.match(r.facts.days, /on example\.com$/);
+  const known = await check(
+    [[...daily(60, () => 100), ...blog.map((x) => ({ ...x, hostName: 'blog.example.net' }))]],
+    clicks(60, () => 100),
+    [{ page: 'https://example.com/', clicks: 6000, impressions: 90_000, position: 5 }],
+  );
+  assert.equal(known.rule('visits for each click stay the same').state, 'pass');
 });
 test('visits and clicks fall together: that is no fault of the measuring', async () => {
   const r = await check(
@@ -619,4 +625,66 @@ test('two periods, each with its own line of totals: the current one, without it
   assert.deepEqual(sums(csv('Previous', 'Current')), [90, 60]);
   assert.deepEqual(sums(csv('2026-11-01 - 2026-11-30', '2026-12-01 - 2026-12-20')), [90, 60]);
   assert.deepEqual(sums(csv('"Nov 1 - Nov 30, 2026"', '"Dec 1 - Dec 20, 2026"')), [90, 60]);
+});
+
+// ---------- what a fourth review found ----------
+
+const on = (hostName, rows) => rows.map((x) => ({ ...x, hostName }));
+const thirty = (make) => Array.from({ length: 30 }, (_, i) => make(i)).join('\n');
+test('two parts with other pages get no remark, two months are never added', async () => {
+  const part = (folder, kind, n) => `Landing page,Sessions,Kind\n${thirty((i) => `/${folder}${i},${n - i},${kind}`)}\n`;
+  assert.equal((await check([part('a', 'new', 200), part('b', 'old', 100)])).rule('the report'), undefined);
+  const month = (name, n) => `Landing page,Sessions,Month\n${thirty((i) => `/p${i},${n - i},${name}`)}\n`;
+  assert.match((await check([month(11, 200), month(12, 100)])).stderr, /two periods\?/);
+  for (const money of ['US$', 'R$ ', 'AED ', 'CHF ']) {
+    const paid = (n) => `Landing page,Sessions,Cost\n${thirty((i) => `/p${i},${n - i},${money}${n + i}`)}\n`;
+    assert.match((await check([paid(200), paid(100)])).stderr, /two periods\?/, money);
+  }
+  const numbered = (n) => `Row ID,Landing page,Sessions\n${thirty((i) => `${(i + n) % 30},/p${i},${n - i}`)}\n`;
+  assert.match((await check([numbered(200), numbered(101)])).stderr, /two periods\?/);
+});
+test('a limit counts the rows of all periods, and a real line without a name is no total', () => {
+  const rows = (period, n) => Array.from({ length: n }, (_, i) => `/p${i},${period},${9000 - i}`).join('\n');
+  assert.equal(readAnalytics(`Landing page,Date range,Sessions\n${rows('Current', 2500)}\n${rows('Previous', 2500)}\n`).cut, true);
+  const blank = readAnalytics('Landing page,Date range,Sessions\n/a,Current,90\n,Current,85\n/a,Previous,200\n,Previous,300\n').rows;
+  assert.deepEqual(
+    blank.map((x) => x.sessions),
+    [90, 85],
+  );
+});
+test('two sites in one property and no list by page: nobody can tell which one Search Console counted', async () => {
+  const report = [
+    ...on(
+      'other.example',
+      daily(60, () => 400),
+    ),
+    ...on(
+      'www.example.com',
+      daily(40, () => 95),
+    ),
+  ];
+  const list = clicks(60, () => 100);
+  const unknown = await check([report], list);
+  assert.equal(unknown.rule('visits for each click over time').state, 'open');
+  assert.equal(unknown.rule('visits for each click over time').evidence.length, 2);
+  const page = (host) => ({ page: `https://${host}/`, clicks: 3000, impressions: 90_000, position: 5 });
+  assert.equal((await check([report], list, [page('www.example.com')])).rule('days with clicks and no visit').state, 'look');
+  const none = await check([report], list, [page('third.example')]);
+  assert.match(none.rule('visits for each click over time').what, /^no visit from Google under a host name/);
+});
+test('visits that moved to another name of the site: the report says where they are', async () => {
+  const moved = [
+    ...on(
+      'm.example.com',
+      daily(30, () => 90),
+    ),
+    ...on('www.example.com', daily(60, () => 92).slice(30)),
+  ];
+  const www = [{ page: 'https://www.example.com/', clicks: 3000, impressions: 90_000, position: 5 }];
+  const r = await check(
+    [moved],
+    clicks(60, () => 100),
+    www,
+  );
+  assert.match(r.rule('days with clicks and no visit').what, /only under m\.example\.com/);
 });

@@ -169,7 +169,10 @@ const sameNames = (has) => (row) => has.map((name) => row[name]).join('\n');
 const DURATION = /^(\d+\s*(h|m|s|min|sec)\.?\s*)+$|^\d+(:\d\d)+$/i;
 const EMPTY = /^(null|undefined|nan|n\/?a|none|∞|)$/i;
 /** Parts of the time and ids are written as numbers and still name something. */
-const NAMED_BY_NUMBER = /^(nth)?(iso|date|day|year)?(hour|minute|week|month|year)(of(day|week|month|year))?$|^dayofweek$/i;
+const NAMED_BY_NUMBER = /^(nth)?(iso|date|day|year)?(hour|minute|week|month|quarter|year)(of(day|week|month|year))?$|^dayofweek$/i;
+const LONG_TIME = /^(nth|iso)?(year)?(iso)?(week|month|quarter|year)(of(year|month))?$/i;
+const MONEY =
+  /(?<!\p{L})(us|r|a|nz|hk|s|c)(?=\$)|\p{Sc}|(?<!\p{L})(usd|eur|gbp|inr|aed|chf|aud|cad|jpy|cny|brl|mxn|zar|sek|nok|dkk|pln|czk|huf|try|sar|qar|sgd|rs|kr|zł|kč|ft|lei)\.?(?!\p{L})/giu;
 /**
  * Columns that this script does not know, but that name things: two rows that differ there are two things.
  * `names` holds null for the known ones, and `sure` tells which ones the API itself calls a dimension.
@@ -178,24 +181,38 @@ const NAMED_BY_NUMBER = /^(nth)?(iso|date|day|year)?(hour|minute|week|month|year
 function unknownOf(names, rows, sure = () => false) {
   const isWord = (x) => {
     const value = String(x ?? '')
-      .replace(/\p{Sc}|\b(usd|eur|gbp|inr|rs)\b\.?|^\s*[+~<>≈]/giu, '')
+      .replace(MONEY, '')
+      .replace(/[+~<>≈−–↑↓▲▼()]/g, '')
+      .replace(/(?<=\d)\s?(k|m|b|bn|mio|mrd|cr)\.?\s*$/i, '')
       .trim();
     return !EMPTY.test(value) && Number.isNaN(number(value, true)) && !DURATION.test(value);
   };
-  const byNumber = (name) => NAMED_BY_NUMBER.test(name.replace(/[\s_-]/g, '')) || /(^|[a-z_\s])I[dD]$|[_\s]id$/.test(name);
-  const dims = names.flatMap((name, i) => (name && (sure(i) || byNumber(name) || rows.some((r) => isWord(r[i]))) ? [i] : []));
-  return { names: dims.map((i) => names[i]).join(), of: (r) => dims.map((i) => r[i]).join('\n') };
+  // 1, 2, 3 ... beside the rows is a number of the row, no name.
+  const running = (i) => {
+    const values = rows.map((r) => Number(r[i]));
+    return new Set(values).size === rows.length && values.every((x) => x < rows.length + 2);
+  };
+  const short = (name) => name.replace(/[\s_-]/g, '');
+  const byNumber = (name, i) => NAMED_BY_NUMBER.test(short(name)) || (/(^|[a-z_\s])I[dD]$|[_\s]id$/.test(name) && !running(i));
+  const dims = names.flatMap((name, i) => (name && (sure(i) || byNumber(name, i) || rows.some((r) => isWord(r[i]))) ? [i] : []));
+  const long = dims.filter((i) => LONG_TIME.test(short(names[i])));
+  return {
+    names: dims.map((i) => names[i]).join(),
+    of: (r) => dims.map((i) => r[i]).join('\n'),
+    times: long.length ? new Set(rows.map((r) => long.map((i) => r[i]).join())) : null,
+  };
 }
 /** One row for each name. The rows as they were are kept in `parts`, so that joinFiles can tell a second part from a copy. */
 function summed(file, unknown) {
   const key = sameNames(file.has);
+  for (const end of file.ends ?? []) end.spans = [spanOf(file)];
+  file.times = unknown.times;
   if (unknown.names) {
     file.extra = unknown.names;
     file.parts = addUp(file.rows, (row) => `${key(row)}\n${row.extra}`);
     file.rows = file.parts.map(({ extra, ...row }) => row);
   }
   if (file.has.length) file.rows = addUp(file.rows, key);
-  for (const end of file.ends ?? []) end.spans = [spanOf(file.parts ?? file.rows)];
   return file;
 }
 /** Two files hold the same list when they have the same columns, in any order. */
@@ -437,13 +454,14 @@ function finished(file, unknown) {
   return summed(file, unknown);
 }
 
-/** The highest and the lowest count of a file. The second part of one list begins where the first one stopped. */
-function spanOf(rows) {
-  const count = ['clicks', ...ADDED].find((name) => rows[0] && name in rows[0]);
-  const values = rows.map((row) => row[count] ?? 0);
-  return [values.reduce((a, b) => Math.max(a, b), -Infinity), values.reduce((a, b) => Math.min(a, b), Infinity)];
+/** The highest and the lowest count of a list that is sorted by it. Null for any other order: then nobody can tell where the next part begins. */
+function spanOf({ has, rows }) {
+  const count = ADDED.find((name) => rows[0] && name in rows[0]);
+  if (!count || has.includes('date') || rows.some((row, i) => i && row[count] > rows[i - 1][count])) return null;
+  return [rows[0][count], rows.at(-1)[count]];
 }
-const goesOn = (spans, [top, low]) => spans.every(([a, b]) => top <= b || a <= low);
+/** The second part of one list begins where the first one stopped. */
+const goesOn = (spans, next) => !next || spans.every((x) => !x || next[0] <= x[1] || x[0] <= next[1]);
 /**
  * Two files that name the same number of all rows are parts of one list. With another number they are two lists, and each has its own end.
  * When no file names it, two exports that both begin at the top, of two folders for example, are two lists too.
@@ -483,7 +501,14 @@ export function joinFiles(files) {
       const old = rows.get(rowKey(row));
       return ADDED.some((name) => name in old && name in row && old[name] !== row[name]);
     };
-    if (!file.has.includes('date') && both.filter(differs).length > 0.1 * Math.min(first.length, second.length))
+    const names = new Set(known.rows.map(nameOf));
+    const again = file.rows.filter((row) => names.has(nameOf(row))).length;
+    // Only the API says for sure that two files are parts of one list: both name the same number of all rows.
+    const oneList = Boolean(file.ends[0].all) && known.ends.some((x) => x.all === file.ends[0].all);
+    // November in one file and December in the other.
+    const months = known.times && file.times && ![...file.times].some((x) => known.times.has(x));
+    const twoTimes = months && !oneList && again > 0.5 * Math.min(known.rows.length, file.rows.length);
+    if (!file.has.includes('date') && (twoTimes || both.filter(differs).length > 0.1 * Math.min(first.length, second.length)))
       throw usageError(
         `two lists by ${file.has.join(' and ')} have the same rows with other numbers: two periods? ${file.counts ? 'Give one period at a time' : 'Give the older one with --before to queries-check.mjs'}`,
       );
@@ -498,8 +523,8 @@ export function joinFiles(files) {
         )
       : all;
     known.notes = [...new Set([...known.notes, ...file.notes])];
-    const names = new Set(known.rows.map(nameOf));
-    if (fine && !file.has.includes('date') && !both.length && file.rows.length >= 10 && file.rows.every((row) => names.has(nameOf(row))))
+    if (known.times && file.times) known.times = new Set([...known.times, ...file.times]);
+    if (fine && !oneList && !file.has.includes('date') && !both.length && again >= 10 && again === file.rows.length)
       known.doubt = `two files hold the same names and differ only in "${known.extra}". They were added up as parts of one list. If they are two periods, give one at a time`;
     if (known.counts) known.counts = [...new Set([...known.counts, ...file.counts])];
     joinEnds(known, file, both.length);
@@ -629,12 +654,19 @@ export function readAnalytics(text) {
     rows.push(row);
   }
   cell.done();
+  const written = rows.length;
+  const periods = new Set(rows.map((x) => x.period)).size;
   if (found.includes('period')) rows = onePeriod(rows, notes);
+  const kept = rows.length;
   // On the screen the line with the totals has no name. A real row without a name, a visit without a landing page, is smaller.
   const main = found.find((f) => GA_COUNTS.includes(f));
-  if (!isJson(text) && rows.length > 1)
-    rows = rows.filter((row) => has.some((name) => row[name]) || row[main] < 0.9 * (total(rows, main) - row[main]));
-  const end = endOf(data, isJson(text) ? lines.length : rows.length, has);
+  const isSum = (row) => {
+    const others = total(rows, main) - row[main];
+    return row[main] >= 0.9 * others && rows.every((x) => x[main] <= row[main]);
+  };
+  if (!isJson(text) && rows.length > 1) rows = rows.filter((row) => has.some((name) => row[name]) || !isSum(row));
+  // The limit of a tool counts the rows of the whole file, with all periods.
+  const end = endOf(data, isJson(text) ? lines.length : written - (kept - rows.length) * periods, has);
   if (has.includes('sourceMedium')) has.push('source', 'medium');
   if (has.includes('date') && rows.length) isoDates(rows.map((r) => r.date)).forEach((d, i) => (rows[i].date = d));
   const meta = data.metadata ?? {};

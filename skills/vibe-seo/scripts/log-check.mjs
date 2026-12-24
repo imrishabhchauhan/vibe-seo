@@ -115,10 +115,13 @@ export function readLine(line, head) {
     const of = (name) => String(pairs.find(([k, v]) => FIELDS[name].test(k) && v !== null && v !== '-')?.[1] ?? '');
     [time, path, status, referrer, agent] = ['time', 'path', 'status', 'referrer', 'agent'].map(of);
     // The address as it was asked for. "args" can hold what the server itself put behind it (try_files ... /index.php?q=$uri).
-    const whole = pairs.find(([k, v]) => WHOLE.test(k) && v)?.[1] ?? /^[A-Z]+ (\S+)/.exec(of('request'))?.[1];
+    const whole = pairs.find(([k, v]) => WHOLE.test(k) && v && v !== '-')?.[1] ?? /^[A-Z]+ (\S+)/.exec(of('request'))?.[1];
     // Some logs hold the path twice, once without what stands after the question mark.
-    path = String(whole ?? pairs.find(([k, v]) => FIELDS.path.test(k) && String(v).includes('?'))?.[1] ?? path ?? '');
-    if (path && !whole && of('query') && !path.includes('?')) path += `?${of('query')}`;
+    const full = pairs.find(([k, v]) => FIELDS.path.test(k) && String(v).includes(whole ? `${whole}?` : '?'))?.[1];
+    path = String(full ?? whole ?? path ?? '');
+    const query = of('query');
+    const byServer = whole && (pairs.some(([k]) => /^args$/i.test(k)) || query.includes(whole));
+    if (path && query && !byServer && !path.includes('?')) path += `?${query}`;
     ({ ip, forwarded, told } = addressOf(pairs));
   };
   if (line.startsWith('{')) {

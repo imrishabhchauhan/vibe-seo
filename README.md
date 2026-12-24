@@ -135,9 +135,9 @@ In the first 50 jobs we also counted wrong statements, something false or someth
 | Claude Haiku 5.5, faults found     | 6, 4                | 15, 15, 16          |
 | Claude Haiku 5.5, wrong statements | 4, 11               | 1, 0, 0             |
 
-**The scripts** pass 496 tests on Windows, macOS and Linux. We also ran the page check on 61 pages of known sites. Seven refused it. On eight it claimed a fault, and we looked at each of the eight by hand: all were true. One is the start page of Google's own search documentation. It uses the language code `es-419`, which Google [does not support](https://developers.google.com/search/docs/specialty/international/localized-versions).
+**The scripts** pass 521 tests on Windows, macOS and Linux. We also ran the page check on 61 pages of known sites. Seven refused it. On eight it claimed a fault, and we looked at each of the eight by hand: all were true. One is the start page of Google's own search documentation. It uses the language code `es-419`, which Google [does not support](https://developers.google.com/search/docs/specialty/international/localized-versions).
 
-They are not perfect. Real sites showed three false alarms of the first four scripts. For the five new ones, agents that had not written them searched for faults with inputs of their own: 43 the first time, 21 new ones the second time, some of them born in the repairs. All are repaired and have tests. If you find another fault, [tell us](https://github.com/imrishabhchauhan/vibe-seo/issues).
+They are not perfect. Real sites showed three false alarms of the first four scripts. For the five new ones, agents that had not written them searched for faults with inputs of their own: 43 the first time, then 21, 17 and 15, many of the later ones born in the repairs. All are repaired and have tests. Where an export can mean two things, the scripts now ask or say "not checked". If you find another fault, [tell us](https://github.com/imrishabhchauhan/vibe-seo/issues).
 
 Limits of these tests:
 
