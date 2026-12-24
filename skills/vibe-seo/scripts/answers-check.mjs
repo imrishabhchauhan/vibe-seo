@@ -8,6 +8,7 @@ const USAGE = `Usage: node answers-check.mjs <answers> --name "Your Name" --site
                    question, engine, date, answer (the whole text), links (the addresses that it cites)
                    Without the texts: question, engine, date, named (yes or no), cited (yes or no)
   --name           several spellings: "Fixwell, Fix Well"
+  --site           several domains: "new.com, old.com". Answers cite an old domain for months after a move
   --rivals "A, B"  who else is named, and where you are missing. Give every name that holds yours:
                    "Urban Company" counts as "Urban" until it stands here. The longer name wins
   --before <file>  the same questions some weeks earlier
@@ -82,7 +83,7 @@ export function readAnswers(text, { name, site, rivals = '' }) {
   if (!column.question) throw usageError('no column "question"');
   if (!column.answer && !column.named) throw usageError('no column "answer" and none "named"');
   const { test: namesMe } = finder(name, rivals);
-  const own = site ? hostOf(/^https?:/.test(site) ? site : `https://${site}`) : null;
+  const own = site ? namesOf(site).map((x) => hostOf(/^https?:/.test(x) ? x : `https://${x}`)) : null;
   const cell = (row, key) => (column[key] === undefined ? '' : row[column[key]]);
   const yes = (row, key, i) => {
     const value = String(cell(row, key) ?? '').trim();
@@ -109,7 +110,7 @@ export function readAnswers(text, { name, site, rivals = '' }) {
         said || (column.cited && answer === null)
           ? yes(row, 'cited', i)
           : own
-            ? urls.some((u) => hostOf(u) === own || hostOf(u).endsWith(`.${own}`))
+            ? urls.some((u) => own.some((x) => hostOf(u) === x || hostOf(u).endsWith(`.${x}`)))
             : null,
       sites: [...new Set(urls.map(hostOf).filter(Boolean))],
       // Naming you when the question already does proves nothing.
@@ -251,7 +252,7 @@ export function checkAnswers(now, before, { rivals = '' } = {}) {
       cited.set(site, { ...s, questions: s.questions.add(plain(x.question)) });
     }
   const known = [...cited]
-    .filter(([site]) => site !== now.own)
+    .filter(([site]) => !now.own?.includes(site))
     .sort(([, a], [, b]) => b.questions.size - a.questions.size || b.answers - a.answers);
   if (known.length)
     r.info(

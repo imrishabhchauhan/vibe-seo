@@ -211,3 +211,13 @@ test('one row without a date stops nothing', async () => {
   const r = await check(rows);
   assert.deepEqual([r.code, r.table[0].days], [0, 2]);
 });
+test('after a move the old domain is yours too', async () => {
+  const rows = [row('See https://www.old.example/a'), row('See https://fixwell.example/b')];
+  const { stdout } = await run('answers-check.mjs', [file(rows), '--name', 'Fixwell', '--site', 'fixwell.example, old.example', '--json']);
+  const { table, findings } = JSON.parse(stdout);
+  assert.equal(table[0].cited, 2);
+  assert.equal(
+    findings.find((f) => f.rule === 'sites that the answers cite'),
+    undefined,
+  );
+});
