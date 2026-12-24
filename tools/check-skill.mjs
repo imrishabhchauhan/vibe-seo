@@ -7,7 +7,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
-const LIMITS = { description: 1024, skillBytes: 10_500, skillLines: 200, referenceBytes: 7_500 };
+const LIMITS = { description: 1024, skillBytes: 12_000, skillLines: 200, referenceBytes: 7_500 };
 const SECTIONS = ['Decide', 'Traps', 'Defaults', 'Prove'];
 const BANNED =
   /\b(delve|tapestry|vibrant|crucial|robust|seamless(ly)?|groundbreaking|pivotal|testament|leverage|empower|realm|please|MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT)\b/;

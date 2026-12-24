@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { findSteps, fromFeed, isoDates, readRows } from '../skills/vibe-seo/scripts/traffic-check.mjs';
+import { isoDates, readRows } from '../skills/vibe-seo/scripts/lib-tables.mjs';
+import { findSteps, fromFeed } from '../skills/vibe-seo/scripts/traffic-check.mjs';
 import { run } from './helpers/run.mjs';
 
 const work = mkdtempSync(path.join(tmpdir(), 'traffic-check-test-'));
@@ -183,15 +184,18 @@ test('dates in other ways, and dates that could mean two days', () => {
   assert.throws(() => isoDates(['03/04/2026', '04/04/2026']), /must look like/);
 });
 test('Indian numbers, and a cell that is no number', async () => {
-  const r = await check('Top queries,Clicks,Impressions,CTR,Position\nshoes,"1,23,456","12,34,567",10%,3.2\nboots,–,10,0%,4\n');
-  assert.match(r.facts['query (2 rows)'], /^123,456 clicks, 1,234,577 impressions/);
-  assert.match(r.rule('the file').what, /^1 cells are no number/);
+  const r = await check(
+    'Top queries,Clicks,Impressions,CTR,Position\nshoes,"1,23,456","12,34,567",10%,3.2\nboots,n/a,10,0%,4\nsocks,–,0,0%,–\n',
+  );
+  assert.match(r.facts['query (3 rows)'], /^123,456 clicks, 1,234,577 impressions/);
+  assert.match(r.rule('the file').what, /^1 cell is no number/, 'a dash means nothing, and that is no fault');
 });
 test('a comparison of two periods: which numbers are the current ones', async () => {
   const names = (a, b) => ['Clicks', 'Impressions', 'CTR', 'Position'].flatMap((x) => [`${a} ${x}`, `${b} ${x}`]).join();
   const now = await check(`Top queries,${names('Last 28 days', 'Previous 28 days')}\nboots,15,1200,900,29000,2%,4%,9,3\n`);
-  assert.match(now.facts['query (1 rows)'], /^15 clicks, 900 impressions\. In the period before: 1,200 clicks \(-99%\)/);
-  assert.deepEqual(now.facts['largest changes'], ['boots: 1,200 -> 15 clicks']);
+  assert.match(now.facts['query (1 rows)'], /^15 clicks, 900 impressions/);
+  assert.match(now.facts['clicks against the period before'], /^15 against 1,200 \(-99%\): more than chance/);
+  assert.deepEqual(now.rule('fell more than chance').evidence, ['boots: 1,200 -> 15 clicks (-99%)']);
   const turned = await check(`Top queries,${names('Previous 28 days', 'Last 28 days')}\nboots,1200,15,29000,900,4%,2%,3,9\n`);
   assert.match(turned.facts['query (1 rows)'], /^15 clicks/);
 });
