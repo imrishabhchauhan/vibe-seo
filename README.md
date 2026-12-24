@@ -81,7 +81,7 @@ Ask in your own words. You do not have to say "SEO".
 
 It changes nothing without your order, and it asks before anything that is hard to take back: deleted pages, redirects, robots.txt on a live site.
 
-To call it by name, type `/vibe-seo` in Claude Code or `$vibe-seo` in Codex. Do this with small models: they often do not start a skill by themselves.
+To call it by name, type `/vibe-seo` in Claude Code or `$vibe-seo` in Codex. Do this with Haiku, and with Sonnet when it matters: they do not always start a skill by themselves.
 
 ## What it knows
 
@@ -146,7 +146,7 @@ Limits of these tests:
 - Most jobs ran once with each model, some two or three times. A difference of one or two points is chance.
 - After these runs we corrected some rules and messages, and did not ask the models again.
 - Nobody can test in a day whether a page ranks better. We did not, and we do not claim it.
-- Small models often do not start a skill by themselves. We called it by name for Haiku, except in the 64 questions, where every model got the text directly.
+- Smaller models do not always start a skill by themselves. Sonnet 5.6 started it in 9 of 13 runs with 8 search questions, beside 55 other skills. We called it by name for Haiku, except in the 64 questions, where every model got the text directly.
 
 The jobs and the shop are not in this repository: once a model can read them, they test nothing. Four small cases that you can run yourself are in [`evals`](evals).
 
