@@ -1,0 +1,14 @@
+{
+  "name": "vibe-seo",
+  "displayName": "Vibe SEO",
+  "version": "1.0.0",
+  "description": "Get found in Google, Maps and AI answers: audits, fixes, content and moves in any stack, with scripts that read the real site.",
+  "author": {
+    "name": "Rishabh Chauhan",
+    "url": "https://github.com/imrishabhchauhan"
+  },
+  "homepage": "https://github.com/imrishabhchauhan/vibe-seo",
+  "repository": "https://github.com/imrishabhchauhan/vibe-seo",
+  "license": "MIT",
+  "keywords": ["seo", "technical-seo", "local-seo", "ai-search", "audit"]
+}

@@ -1,0 +1,7 @@
+[
+  { "until": "2027-02-01", "file": "ai-search.md", "text": "Microsoft follows it from 1 February 2027", "then": "Check if Microsoft follows __usage_ai-training now, and if Google and OpenAI do." },
+  { "until": "2027-03-01", "file": "ai-search.md", "text": "end on 1 March, or earlier", "then": "noarchive and nocache do not limit Microsoft any more: say so without a date. Same in scripts/page-check.mjs." },
+  { "until": "2027-09-30", "file": "ai-search.md", "text": "at most to 30 September 2027", "then": "The temporary choice in Bing Webmaster Tools is over: take the sentence out." },
+  { "until": "2027-01-31", "file": "traffic.md", "text": "The next core update was announced for January 2027", "then": "Read the start and end on status.search.google.com and add them, also to the list in scripts/traffic-check.mjs." },
+  { "until": "2027-06-24", "file": "SKILL.md", "text": "Facts here were checked on 24 December 2026", "then": "Read the official pages in docs/sources/facts.md again and set the new day." }
+]

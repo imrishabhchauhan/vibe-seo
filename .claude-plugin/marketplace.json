@@ -1,0 +1,14 @@
+{
+  "name": "vibe-seo",
+  "description": "Get found in Google, Maps and AI answers: audits, fixes, content and moves in any stack, with scripts that read the real site.",
+  "owner": {
+    "name": "Rishabh Chauhan"
+  },
+  "plugins": [
+    {
+      "name": "vibe-seo",
+      "source": "./",
+      "description": "Get found in Google, Maps and AI answers: audits, fixes, content and moves in any stack, with scripts that read the real site."
+    }
+  ]
+}

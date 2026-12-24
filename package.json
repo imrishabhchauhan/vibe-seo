@@ -1,0 +1,37 @@
+{
+  "name": "vibe-seo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A skill that teaches AI coding agents to get websites found in search engines, maps and AI answers, with scripts that check the real site.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node tools/check-skill.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "yaml": "^2.0.0"
+  },
+  "keywords": [
+    "agent-skill",
+    "skills",
+    "seo",
+    "technical-seo",
+    "ai-search",
+    "local-seo",
+    "search-console",
+    "nextjs"
+  ],
+  "author": "Rishabh Chauhan (https://github.com/imrishabhchauhan)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/imrishabhchauhan/vibe-seo.git"
+  },
+  "homepage": "https://github.com/imrishabhchauhan/vibe-seo#readme",
+  "bugs": "https://github.com/imrishabhchauhan/vibe-seo/issues"
+}
