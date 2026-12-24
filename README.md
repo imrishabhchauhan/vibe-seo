@@ -135,7 +135,7 @@ In the first 50 jobs we also counted wrong statements, something false or someth
 | Claude Haiku 5.5, faults found     | 6, 4                | 15, 15, 16          |
 | Claude Haiku 5.5, wrong statements | 4, 11               | 1, 0, 0             |
 
-**The scripts** pass 521 tests on Windows, macOS and Linux. We also ran the page check on 61 pages of known sites. Seven refused it. On eight it claimed a fault, and we looked at each of the eight by hand: all were true. One is the start page of Google's own search documentation. It uses the language code `es-419`, which Google [does not support](https://developers.google.com/search/docs/specialty/international/localized-versions).
+**The scripts** pass 524 tests on Windows, macOS and Linux. We also ran the page check on 61 pages of known sites. Seven refused it. On eight it claimed a fault, and we looked at each of the eight by hand: all were true. One is the start page of Google's own search documentation. It uses the language code `es-419`, which Google [does not support](https://developers.google.com/search/docs/specialty/international/localized-versions).
 
 They are not perfect. Real sites showed three false alarms of the first four scripts. For the five new ones, agents that had not written them searched for faults with inputs of their own: 43 the first time, then 21, 17 and 15, many of the later ones born in the repairs. All are repaired and have tests. Where an export can mean two things, the scripts now ask or say "not checked". If you find another fault, [tell us](https://github.com/imrishabhchauhan/vibe-seo/issues).
 
@@ -227,7 +227,7 @@ Nothing goes to us. Started on a public site, the scripts do not follow a link i
 
 ## The family
 
-Each skill says where it ends, so one job starts one skill. They also work alone.
+Each skill has one job. It says where that job ends and which skill goes on. A job with several sides starts several of them. Each one also works alone.
 
 | You say                                                                                | Skill                                                                    |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -238,6 +238,14 @@ Each skill says where it ends, so one job starts one skill. They also work alone
 | "Why are we not on Google?" "We change our domain." "ChatGPT never names us."          | Vibe SEO                                                                 |
 
 All five with one command: [Vibe Skills](https://github.com/imrishabhchauhan/vibe-skills).
+
+**How Vibe SEO works with the others:**
+
+- **A new public page:** Vibe SEO comes first with a short brief: what people search, the address, and what the page must answer. Vibe Copywriting writes the sentences, Vibe UI makes the look. At the end Vibe SEO reads the built page.
+- **A new design:** Vibe UI makes it. Vibe SEO keeps the old addresses alive and names what must stay.
+- **Speed:** how fast a page opens belongs to Vibe Performance.
+- **A hacked site:** Vibe Security closes the way in. What Google still shows of it is cleaned up here.
+- **A full check** with several of them gives one list: each fault once, the worst first.
 
 ## Your own rules
 
