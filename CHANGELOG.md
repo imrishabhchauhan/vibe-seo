@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- Names the new sister skill Vibe Researcher and says what it does.
+
 ## 1.1.2 (2026-12-24)
 
 - Addresses for twenty years, and what thousands of pages from data need: a sitemap for each kind of page, closed pages without own data, hubs that link to each page.
