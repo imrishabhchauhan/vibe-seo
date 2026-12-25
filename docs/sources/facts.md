@@ -371,6 +371,8 @@ A line without a row is advice, not a fact.
 | ai-search | The script tells real bots from false ones by the published addresses and by the name of the host in both directions | test | `test/log-check.test.mjs` |
 | metrics | GA4: marks on links inside the site do not change the source of the session, only the credit for events | official | https://support.google.com/analytics/answer/11242841 |
 | metrics | GA4: an active data filter drops data for good; a filter can run as a test | official | https://support.google.com/analytics/answer/10104470 |
+| metrics | GA4: the report "Generative AI" (10 December 2026) shows impressions, clicks and click rate from AI answers of Google; its numbers do not join with sessions, users or key events | official | https://support.google.com/analytics/answer/9164320, https://support.google.com/analytics/answer/19061024 |
+| metrics | A filter for seven words and more shows mostly long names and pasted text, 1.5% of the impressions of one site in 90 days | test | one real site, 25 December 2026 |
 | links | A new disavow file replaces the old one | official | https://support.google.com/webmasters/answer/2648487 |
 | places | India, real estate: adverts of a promoter name the registration number and the address of the authority (RERA, section 11(2)) | official | https://www.indiacode.nic.in/bitstream/123456789/2158/1/A2016-16.pdf |
 | places | Google profile: no single houses for sale or rent, the office of the agency can have one | official | https://support.google.com/business/answer/13763036 |

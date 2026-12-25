@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (2026-12-25)
+
+- New report "Generative AI" in Google Analytics (since 10 December 2026): what it counts, and that it cannot say which pages sell.
+- A filter for long searches in Search Console does not show what people ask ChatGPT.
+
 ## 1.2.0 (2026-12-25)
 
 - `site-crawl` names pages that send little text and show a sign of a part that only the browser draws, and says to run `page-check` on them. It also counts titles that hold only initials or a code, by kind of page, and lists the years that stand in titles.
