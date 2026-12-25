@@ -12,6 +12,13 @@ A line without a row is advice, not a fact.
 | audit | An incomplete crawl says so and calls no page an orphan | test | `test/site-crawl.test.mjs` |
 | audit | `--compare` finds what a release broke | test | `test/site-crawl.test.mjs` |
 | indexing | "Discovered, currently not indexed" means found but not crawled yet; "Crawled, currently not indexed" means crawled and not indexed, which is not always a fault | official | https://support.google.com/webmasters/answer/7440203 |
+| indexing | Page indexing: the list of example addresses holds at most 1,000 and may leave some out; "not indexed" is not necessarily bad | official (read 25 December 2026) | https://support.google.com/webmasters/answer/7440203 |
+| indexing | Live tests and inspections have a daily limit for each property | official (read 25 December 2026) | https://support.google.com/webmasters/answer/9012289 |
+| audit | The crawl names pages with little text and a sign of a part that only the browser draws | test | `test/site-crawl.test.mjs` |
+| page | The crawl counts titles of initials or a code, and lists years in titles | test | `test/site-crawl.test.mjs` |
+| structure | `log-check` finds filter addresses that are asked for once, with their part of the data | test | `test/log-check.test.mjs` |
+| content | `analytics-check` puts visits and results side by side for each kind of page | test | `test/analytics-check.test.mjs` |
+| traffic | An update can stand in the list while it is only announced: the January 2027 core update, listed since 16 December 2026 with "Preannounced" and "scheduled to be released in January 2027" | official (read 25 December 2026) | https://status.search.google.com/incidents.json |
 | indexing | A page blocked in robots.txt can still be indexed without its text | official | https://developers.google.com/search/docs/crawling-indexing/robots/intro |
 | indexing | A Removals request hides a page for about six months | official | https://support.google.com/webmasters/answer/9689846 |
 | indexing | noindex works only if the bot may read the page; a blocked page can stay in Google | official | https://developers.google.com/search/docs/crawling-indexing/block-indexing |

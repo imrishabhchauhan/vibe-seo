@@ -1,6 +1,6 @@
 {
   "name": "vibe-seo",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "private": true,
   "description": "A skill that teaches AI coding agents to get websites found in search engines, maps and AI answers, with scripts that check the real site.",
   "type": "module",

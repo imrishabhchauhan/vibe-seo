@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-25)
+
+- `site-crawl` names pages that send little text and show a sign of a part that only the browser draws, and says to run `page-check` on them. It also counts titles that hold only initials or a code, by kind of page, and lists the years that stand in titles.
+- `log-check` finds addresses without end: filters that machines walk through, a new address each time, with their part of the data. It also shows where the data goes.
+- `analytics-check` puts visits and results side by side for each kind of page.
+- An audit runs `page-check` on each page that earns, not on one of each kind.
+- New in the texts: a filter link is an open door, what the example lists of Search Console can show, a year in a title, and an update of Google that is announced but does not run yet.
+
 ## 1.1.4
 
 - Names the new sister skill Vibe Marketing and says what it does.

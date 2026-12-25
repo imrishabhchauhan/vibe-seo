@@ -514,3 +514,62 @@ test('a crawl of a local build that names the live site has no false alarm, and 
   built['/contact'] = built['/contact'].replace(`${live}/contact`, 'http://localhost:3000/contact');
   assert.deepEqual((await crawl(built, t)).bad, ['fail: canonical to a test host']);
 });
+
+// December 2026: a page looked complete in the browser and sent a fifth of its text. Only page-check saw it, and nobody ran it there.
+// prettier-ignore
+const LATER = [
+  ['React left a part to the browser', '<!--$!--><template></template><!--/$-->'],
+  ['a part was still loading', '<!--$?--><template id="B:0"></template><p>Wait</p><!--/$-->'],
+  ['an Astro island only for the browser', '<astro-island uid="1" client="only"></astro-island>'],
+  ['an empty box for an app', '<div id="root"></div>'],
+  ['a placeholder', '<div class="card card-skeleton"></div>'],
+];
+for (const [name, sign] of LATER)
+  test(`parts drawn only in the browser: ${name}`, async (t) => {
+    const site = healthy();
+    for (const g of ['rye', 'wheat', 'oat']) site[`/breads/${g}`] = site[`/breads/${g}`].replace('</h1>', `</h1>${sign}`);
+    const r = await crawl(site, t);
+    assert.deepEqual(r.bad, ['look: parts drawn only in the browser']);
+    const found = r.find('parts drawn only in the browser');
+    assert.match(found.what, /^3 pages .*Run page-check on these/);
+    assert.match(found.evidence[0], /^\/breads\/\*  3 pages/);
+  });
+test('no part is missing: a long page, a late part that was sent, a sign in a script or beside the main part, a page that is kept out', async (t) => {
+  const site = healthy();
+  const long = `<p>${WORDS.repeat(8)}</p>`;
+  site['/breads/rye'] = site['/breads/rye'].replace('</h1>', `</h1><!--$!--><template></template><!--/$-->${long}`);
+  site['/breads/oat'] = site['/breads/oat']
+    .replace('<h1>', '<main><h1>')
+    .replace('</body>', `<!--$?--><template id="B:0"></template><!--/$--></main><div hidden id="S:0">${long}</div></body>`);
+  site['/breads/spelt'] = site['/breads/spelt'].replace('</body>', '<script>const x = "<!--$!-->"</script></body>');
+  site['/breads/wheat'] = site['/breads/wheat']
+    .replace('<h1>', '<!--$!--><template></template><!--/$--><main><h1>')
+    .replace('</body>', '</main><!--$?--><template id="B:1"></template><!--/$--></body>');
+  site['/thanks'] = site['/thanks'].replace('</h1>', '</h1><div aria-busy="true"></div>');
+  assert.deepEqual((await crawl(site, t)).bad, []);
+});
+
+test('titles that are only initials or a code, by kind of page', async (t) => {
+  const site = healthy();
+  const name = (path, title) => (site[path] = site[path].replace(/<title>.*?<\/title>/, `<title>${title} | Linden Lane</title>`));
+  name('/breads/rye', 'BBA');
+  name('/breads/wheat', 'B.Sc.');
+  name('/breads/oat', 'HX-200');
+  name('/breads/spelt', 'BBA: Bachelor of Business Administration');
+  name('/breads/barley', 'Barley bread');
+  name('/contact', 'FAQ');
+  const r = await crawl(site, t);
+  assert.deepEqual(r.bad, ['look: title has only initials or a code']);
+  assert.match(r.find('title has only initials or a code').evidence[0], /^\/breads\/\*  3 pages/);
+});
+
+test('years in titles are listed, and are no fault', async (t) => {
+  const site = healthy();
+  assert.equal((await crawl(healthy(), t)).find('a year in the title'), undefined);
+  site['/breads/rye'] = site['/breads/rye'].replace('<title>', '<title>Prices 2025: ');
+  site['/breads/oat'] = site['/breads/oat'].replace('<title>', '<title>Prices 2025: ');
+  site['/contact'] = site['/contact'].replace('<title>', '<title>Order 2,026 or +49 2026/77: ');
+  const r = await crawl(site, t);
+  assert.deepEqual(r.bad, []);
+  assert.deepEqual(r.find('a year in the title').evidence, [`2025: 2 pages, for example ${r.origin}/breads/rye`]);
+});

@@ -688,3 +688,13 @@ test('visits that moved to another name of the site: the report says where they 
   );
   assert.match(r.rule('days with clicks and no visit').what, /only under m\.example\.com/);
 });
+test('visits and results side by side for each kind of page', async () => {
+  const articles = Array.from({ length: 40 }, (_, i) => lands(`/blog/${i}`, 10));
+  const r = await check([[...articles, lands('/repair/roof', 30, 4), lands('/repair/wall', 20, 1), lands('/', 60, 2)]]);
+  assert.deepEqual(
+    r.rule('visits and results by kind of page').evidence.map((x) => x.replace(/\s+/g, ' ')),
+    ['/blog/...: 400 visits, 0 key events', '/: 60 visits, 2 key events', '/repair/...: 50 visits, 5 key events'],
+  );
+  const alone = await check([[lands('/a', 50, 1), lands('/b', 60, 2)]]);
+  assert.equal(alone.rule('visits and results by kind of page'), undefined, 'single pages are listed one by one already');
+});

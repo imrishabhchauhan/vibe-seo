@@ -135,7 +135,7 @@ In the first 50 jobs we also counted wrong statements, something false or someth
 | Claude Haiku 5.5, faults found     | 6, 4                | 15, 15, 16          |
 | Claude Haiku 5.5, wrong statements | 4, 11               | 1, 0, 0             |
 
-**The scripts** pass 524 tests on Windows, macOS and Linux. We also ran the page check on 61 pages of known sites. Seven refused it. On eight it claimed a fault, and we looked at each of the eight by hand: all were true. One is the start page of Google's own search documentation. It uses the language code `es-419`, which Google [does not support](https://developers.google.com/search/docs/specialty/international/localized-versions).
+**The scripts** pass 536 tests on Windows, macOS and Linux. We also ran the page check on 61 pages of known sites. Seven refused it. On eight it claimed a fault, and we looked at each of the eight by hand: all were true. One is the start page of Google's own search documentation. It uses the language code `es-419`, which Google [does not support](https://developers.google.com/search/docs/specialty/international/localized-versions).
 
 They are not perfect. Real sites showed three false alarms of the first four scripts. For the five new ones, agents that had not written them searched for faults with inputs of their own: 43 the first time, then 21, 17 and 15, many of the later ones born in the repairs. All are repaired and have tests. Where an export can mean two things, the scripts now ask or say "not checked". If you find another fault, [tell us](https://github.com/imrishabhchauhan/vibe-seo/issues).
 
@@ -154,17 +154,17 @@ The jobs and the shop are not in this repository: once a model can read them, th
 
 They also work without an agent. Each one explains itself with `--help`, prints text or `--json`, and changes nothing. They are in [`skills/vibe-seo/scripts`](skills/vibe-seo/scripts). After an install, look in the folder that the command printed.
 
-| Script                | What it tells you                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page-check.mjs`      | One page: can it be found, which address counts, what a bot reads before and after JavaScript, languages, markup                                              |
-| `site-crawl.mjs`      | The site by kind of page, 300 addresses or as many as you allow: contradictions, dead links, copies, wrong addresses that answer 200. Also moves and releases |
-| `bots-check.mjs`      | Which search engines and AI services may read you, by robots.txt and by firewall                                                                              |
-| `traffic-check.mjs`   | A Search Console export: is a change real, since which day, in which part, and which update of Google ran then                                                |
-| `queries-check.mjs`   | Queries and pages of Search Console: how much is hidden or cut off, your name apart, the click rate that your own pages reach, where a better place pays      |
-| `analytics-check.mjs` | Reports of Google Analytics 4: faults in the set-up, sources without a channel, visits from AI, what counts as a result, and the join with Search Console     |
-| `log-check.mjs`       | A server log: which bots are real by their published addresses, who is refused, who meets errors, who never came                                              |
-| `link-check.mjs`      | A list of pages: is the link still there, of what kind, does the site sell links. Also tests an address before you print it                                   |
-| `answers-check.mjs`   | Answers of AI assistants that you saved: how often they name and cite you and your rivals, and if a change is more than chance                                |
+| Script                | What it tells you                                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page-check.mjs`      | One page: can it be found, which address counts, what a bot reads before and after JavaScript, languages, markup                                                                               |
+| `site-crawl.mjs`      | The site by kind of page, 300 addresses or as many as you allow: contradictions, dead links, copies, parts drawn only in the browser, wrong addresses that answer 200. Also moves and releases |
+| `bots-check.mjs`      | Which search engines and AI services may read you, by robots.txt and by firewall                                                                                                               |
+| `traffic-check.mjs`   | A Search Console export: is a change real, since which day, in which part, and which update of Google ran then                                                                                 |
+| `queries-check.mjs`   | Queries and pages of Search Console: how much is hidden or cut off, your name apart, the click rate that your own pages reach, where a better place pays                                       |
+| `analytics-check.mjs` | Reports of Google Analytics 4: faults in the set-up, sources without a channel, visits from AI, what counts as a result, and the join with Search Console                                      |
+| `log-check.mjs`       | A server log: which bots are real by their published addresses, who is refused, who meets errors, who never came, filter addresses without end                                                 |
+| `link-check.mjs`      | A list of pages: is the link still there, of what kind, does the site sell links. Also tests an address before you print it                                                                    |
+| `answers-check.mjs`   | Answers of AI assistants that you saved: how often they name and cite you and your rivals, and if a change is more than chance                                                                 |
 
 This is a test shop with 1,114 addresses and 19 hidden faults (shortened; without the pause between requests, on a local server, it takes 4 seconds):
 

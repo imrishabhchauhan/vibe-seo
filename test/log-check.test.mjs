@@ -307,3 +307,36 @@ test('a path without its parameters, and a dash for nothing', () => {
   assert.equal(pathOf({ request_uri: '-', uri: '/shop' }), '/shop');
   assert.equal(pathOf({ request_uri: '/product/5', uri: '/product.php', args: 'id=5' }), '/product/5');
 });
+
+const PERSON = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0 Safari/537.36';
+const visit = (page, size, agent = PERSON) => line(other, page, 200, agent).replace(' 200 512 ', ` 200 ${size} `);
+test('addresses without end: a new filter address nearly each time', async () => {
+  const r = await check([
+    ...times(300, (i) => visit(`/finder?state=${i % 20}&fee=${i}&utm_source=x${i}`, 40_000)),
+    ...times(10, () => visit('/finder?state=1', 40_000)),
+    ...times(400, (i) => visit(`/blog/${i % 9}`, 5_000)),
+  ]);
+  const found = r.rule('addresses without end');
+  assert.equal(found.state, 'look');
+  assert.deepEqual(found.evidence, [
+    '/finder?*: 310 requests, 301 addresses, 300 of them asked for once, 12 MB (86% of all data), 0 requests by a name of a bot',
+  ]);
+  assert.match(r.rule('where the data goes').evidence[1], /^\/blog\/\*: 400 requests, 2 MB/);
+});
+test('no addresses without end: marks of ads and files, a few filters that people like, a small log', async () => {
+  const quiet = async (lines) => assert.equal((await check(lines)).rule('addresses without end'), undefined);
+  await quiet(times(500, (i) => visit(`/offer?gclid=${i}&utm_term=${i}`, 9_000)));
+  await quiet(times(500, (i) => visit(`/shop?_rsc=${i}`, 9_000)));
+  await quiet(times(500, (i) => visit(`/shop?color=${i % 120}`, 9_000)));
+  await quiet(times(90, (i) => visit(`/shop?color=${i}`, 9_000)));
+});
+test('the size of an answer, wherever the server writes it', () => {
+  assert.equal(readLine(line(real, '/a')).bytes, 512);
+  assert.equal(readLine(line(real, '/a').replace(' 512 ', ' - ')).bytes, null);
+  assert.equal(json({ remote_addr: real, request: 'GET /a HTTP/1.1', status: 200, body_bytes_sent: 77 }).bytes, 77);
+  assert.equal(json({ ClientIP: real, EdgeResponseStatus: 200, ClientRequestURI: '/a', EdgeResponseBytes: 78 }).bytes, 78);
+  const head = 'date time c-ip cs-uri-stem sc-status sc-bytes'.split(' ');
+  assert.equal(readLine(['2026-12-01', '10:00:00', real, '/a', '200', '79'].join('\t'), head).bytes, 79);
+  const balancer = `https 2026-12-01T10:00:00.1Z app/lb/1 ${real}:3344 10.0.0.1:80 0.0 0.0 0.0 200 200 34 366 "GET https://example.com:443/a HTTP/2.0" "x" - -`;
+  assert.equal(readLine(balancer).bytes, 366);
+});
